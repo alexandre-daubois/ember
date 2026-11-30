@@ -151,7 +151,8 @@ func renderHelpOverlay(width, height int, hasFrankenPHP bool, pluginTabs []*plug
 	}
 	actions = append(actions,
 		binding{"?", "Toggle this help"},
-		binding{"q", "Quit"},
+		binding{"q", "Quit / close graphs, help and detail"},
+		binding{"Ctrl+C", "Quit"},
 	)
 
 	render := func(title string, bindings []binding) string {

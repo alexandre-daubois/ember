@@ -2,6 +2,13 @@
 
 All notable changes to Ember are documented here.
 
+## Unreleased
+
+### Fixed
+
+- `q` closes the full-screen graphs and the help overlay instead of quitting Ember, like it already did in the detail view. `Ctrl+C` still quits.
+- `Esc` and `g` leave the full-screen graphs again after the help overlay was opened from them, where they used to keep Ember on the graphs.
+
 ## 1.7.1 - 2026-11-16
 
 ### Changed
