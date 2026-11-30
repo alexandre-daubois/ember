@@ -78,9 +78,11 @@ func (a *App) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (a *App) handleGraphKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
-	case "esc", "g":
-		a.mode = a.prevMode
-	case "q", "ctrl+c":
+	case "esc", "g", "q":
+		// prevMode is overwritten when help opens on top of the graphs, and the
+		// graphs are only reachable from the list.
+		a.mode = viewList
+	case "ctrl+c":
 		return a, tea.Quit
 	case "?":
 		a.prevMode = a.mode
@@ -91,9 +93,9 @@ func (a *App) handleGraphKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (a *App) handleHelpKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
-	case "?", "esc":
+	case "?", "esc", "q":
 		a.mode = a.prevMode
-	case "q", "ctrl+c":
+	case "ctrl+c":
 		return a, tea.Quit
 	}
 	return a, nil

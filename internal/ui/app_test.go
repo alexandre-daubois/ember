@@ -166,17 +166,17 @@ func TestGraphToggle(t *testing.T) {
 }
 
 func TestGraphEscReturns(t *testing.T) {
-	app := &App{mode: viewGraph, prevMode: viewList}
+	app := &App{mode: viewGraph, prevMode: viewGraph}
 
 	app.handleGraphKey(tea.KeyMsg{Type: tea.KeyEscape})
-	assert.Equal(t, viewList, app.mode, "Esc should return to previous view")
+	assert.Equal(t, viewList, app.mode, "Esc should return to the list even after help overwrote prevMode")
 }
 
 func TestGraphGReturns(t *testing.T) {
-	app := &App{mode: viewGraph, prevMode: viewDetail}
+	app := &App{mode: viewGraph, prevMode: viewGraph}
 
 	app.handleGraphKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'g'}})
-	assert.Equal(t, viewDetail, app.mode, "g should return to previous view")
+	assert.Equal(t, viewList, app.mode, "g should return to the list even after help overwrote prevMode")
 }
 
 func TestInit_MarksTheFirstFetchInFlight(t *testing.T) {
@@ -749,18 +749,49 @@ func TestHelpEscReturns(t *testing.T) {
 	assert.Equal(t, viewList, app.mode, "Esc should return to previous view")
 }
 
-func TestGraphQQuits(t *testing.T) {
+func TestGraphQReturns(t *testing.T) {
 	app := &App{mode: viewGraph, prevMode: viewList}
 
 	_, cmd := app.handleGraphKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
-	assert.NotNil(t, cmd, "q in graph view should return a quit command")
+	assert.Nil(t, cmd, "q in graph view should not quit")
+	assert.Equal(t, viewList, app.mode, "q should return to the list")
 }
 
-func TestHelpQQuits(t *testing.T) {
-	app := &App{mode: viewHelp, prevMode: viewList}
+func TestGraphQReturnsToListAfterHelp(t *testing.T) {
+	app := &App{mode: viewList}
+
+	for _, r := range "g?q" {
+		app.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+	}
+	require.Equal(t, viewGraph, app.mode, "q in help opened from the graphs should return to the graphs")
+
+	_, cmd := app.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	assert.Nil(t, cmd)
+	assert.Equal(t, viewList, app.mode, "q in the graphs should return to the list even after help overwrote prevMode")
+}
+
+func TestGraphCtrlCQuits(t *testing.T) {
+	app := &App{mode: viewGraph, prevMode: viewList}
+
+	_, cmd := app.handleGraphKey(tea.KeyMsg{Type: tea.KeyCtrlC})
+	require.NotNil(t, cmd, "ctrl+c in graph view should return a quit command")
+	assert.IsType(t, tea.QuitMsg{}, cmd())
+}
+
+func TestHelpQReturns(t *testing.T) {
+	app := &App{mode: viewHelp, prevMode: viewGraph}
 
 	_, cmd := app.handleHelpKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
-	assert.NotNil(t, cmd, "q in help view should return a quit command")
+	assert.Nil(t, cmd, "q in help view should not quit")
+	assert.Equal(t, viewGraph, app.mode, "q should return to previous view")
+}
+
+func TestHelpCtrlCQuits(t *testing.T) {
+	app := &App{mode: viewHelp, prevMode: viewList}
+
+	_, cmd := app.handleHelpKey(tea.KeyMsg{Type: tea.KeyCtrlC})
+	require.NotNil(t, cmd, "ctrl+c in help view should return a quit command")
+	assert.IsType(t, tea.QuitMsg{}, cmd())
 }
 
 func TestHelpFromDetailView(t *testing.T) {

@@ -94,7 +94,7 @@ Press `g` to toggle full-screen graphs showing:
 - **RPS**: Requests per second over time
 - **RSS**: Resident memory over time
 
-Graphs display the last 300 samples. Press `g` or `Esc` to return to the table view.
+Graphs display the last 300 samples. Press `g`, `Esc` or `q` to return to the table view.
 
 ## See Also
 

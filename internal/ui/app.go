@@ -413,7 +413,7 @@ func (a *App) View() string {
 			graphAreaHeight = 5
 		}
 		parts = append(parts, renderGraphPanels(listWidth, graphAreaHeight, a.history.cpu, a.history.rps, a.history.rss, a.history.queue, a.history.busy, a.hasFrankenPHP))
-		parts = append(parts, helpStyle.Width(listWidth).Render(" "+helpKeyStyle.Render("g/Esc")+" back  "+helpKeyStyle.Render("q")+" quit"))
+		parts = append(parts, helpStyle.Width(listWidth).Render(" "+helpKeyStyle.Render("g/Esc/q")+" back"))
 	default:
 		if filterLine != "" && a.activeTab != tabConfig {
 			parts = append(parts, filterLine)

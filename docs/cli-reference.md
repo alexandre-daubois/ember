@@ -463,7 +463,8 @@ ember -f .ember.staging.toml config use staging
 | `r` | Refresh config / restart workers (no restart in a remote session) | Config tab / FrankenPHP tab |
 | `g` | Toggle full-screen graphs | Any view |
 | `?` | Toggle help overlay | Any view |
-| `q` | Quit | Any view |
+| `q` | Quit, or close the graphs, help overlay or detail panel | Any view |
+| `Ctrl+C` | Quit | Any view except the restart confirmation and the Config search prompt |
 
 ## Shell Completions
 
