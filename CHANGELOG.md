@@ -2,7 +2,11 @@
 
 All notable changes to Ember are documented here.
 
-## Unreleased
+## 1.7.2 - 2026-12-14
+
+### Changed
+
+- Dependencies are updated.
 
 ### Fixed
 
