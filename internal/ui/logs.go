@@ -5,10 +5,10 @@ import (
 	"slices"
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
 	"github.com/alexandre-daubois/ember/internal/model"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 )
 
 // renderLogsTab is the View() entry point for the Logs tab. It slices the
@@ -369,7 +369,7 @@ func filterEntriesWithLimit(entries []fetcher.LogEntry, filter model.LogFilter, 
 // header when the view is frozen.
 var pausedBadgeStyle = lipgloss.NewStyle().
 	Bold(true).
-	Foreground(lipgloss.AdaptiveColor{Light: "#FFF8F0", Dark: "#1A1410"}).
+	Foreground(adaptiveColor{light: lipgloss.Color("#FFF8F0"), dark: lipgloss.Color("#1A1410")}).
 	Background(warn).
 	Padding(0, 1)
 
@@ -492,7 +492,7 @@ func (a *App) clampLogScrollOffset(total int) {
 // Focus routing: ←/→ toggle between sidepanel and table; up/down navigate
 // whichever has focus. Navigation in the table auto-freezes from live mode
 // so the list stops sliding; `f`, `home`, or `p` resume live follow.
-func (a *App) handleLogsListKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (a *App) handleLogsListKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
 
 	if cmd, ok := a.handleTabSwitch(key); ok {

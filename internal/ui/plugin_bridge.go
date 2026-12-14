@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/alexandre-daubois/ember/pkg/plugin"
-	tea "github.com/charmbracelet/bubbletea"
 )
 
 type pluginGroup struct {
@@ -106,7 +106,7 @@ func safePluginView(r plugin.Renderer, w, h int) (s string) {
 	return r.View(w, h)
 }
 
-func safePluginHandleKey(r plugin.Renderer, msg tea.KeyMsg) (consumed bool, err error) {
+func safePluginHandleKey(r plugin.Renderer, msg tea.KeyPressMsg) (consumed bool, err error) {
 	defer func() {
 		if rec := recover(); rec != nil {
 			err = fmt.Errorf("plugin panic during HandleKey: %v", rec)

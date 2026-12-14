@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
 	"github.com/alexandre-daubois/ember/internal/model"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -262,11 +262,11 @@ func TestHandleUpstreamListKey_NavigationMovesCursor(t *testing.T) {
 		model.UpstreamDerived{Address: "c:80", Healthy: true},
 	)
 
-	_, _ = app.handleUpstreamListKey(tea.KeyMsg{Type: tea.KeyDown})
+	_, _ = app.handleUpstreamListKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	assert.Equal(t, 1, app.cursor)
-	_, _ = app.handleUpstreamListKey(tea.KeyMsg{Type: tea.KeyDown})
+	_, _ = app.handleUpstreamListKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	assert.Equal(t, 2, app.cursor)
-	_, _ = app.handleUpstreamListKey(tea.KeyMsg{Type: tea.KeyUp})
+	_, _ = app.handleUpstreamListKey(tea.KeyPressMsg{Code: tea.KeyUp})
 	assert.Equal(t, 1, app.cursor)
 }
 
@@ -274,10 +274,10 @@ func TestHandleUpstreamListKey_SortToggles(t *testing.T) {
 	app := newUpstreamApp()
 	start := app.upstreamSortBy
 
-	_, _ = app.handleUpstreamListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'s'}})
+	_, _ = app.handleUpstreamListKey(tea.KeyPressMsg{Code: 's', Text: "s"})
 	assert.NotEqual(t, start, app.upstreamSortBy, "s must advance the sort field")
 
-	_, _ = app.handleUpstreamListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'S'}})
+	_, _ = app.handleUpstreamListKey(tea.KeyPressMsg{Code: 'S', Text: "S"})
 	assert.Equal(t, start, app.upstreamSortBy,
 		"S must reverse the s rotation so the round-trip is a no-op")
 }
@@ -286,9 +286,9 @@ func TestHandleUpstreamListKey_PauseToggles(t *testing.T) {
 	app := newUpstreamApp()
 	require.False(t, app.paused)
 
-	_, _ = app.handleUpstreamListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	_, _ = app.handleUpstreamListKey(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	assert.True(t, app.paused)
-	_, _ = app.handleUpstreamListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	_, _ = app.handleUpstreamListKey(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	assert.False(t, app.paused)
 }
 
@@ -296,7 +296,7 @@ func TestHandleUpstreamListKey_FilterEntersFilterMode(t *testing.T) {
 	app := newUpstreamApp()
 	app.filter = "leftover"
 
-	_, _ = app.handleUpstreamListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'/'}})
+	_, _ = app.handleUpstreamListKey(tea.KeyPressMsg{Code: '/', Text: "/"})
 	assert.Equal(t, viewFilter, app.mode)
 	assert.Empty(t, app.filter, "entering filter mode must reset any previous input")
 }
@@ -305,24 +305,24 @@ func TestHandleUpstreamListKey_RefreshClearsRPConfigs(t *testing.T) {
 	app := newUpstreamApp()
 	app.rpConfigs = []fetcher.ReverseProxyConfig{{Handler: "rp"}}
 
-	_, cmd := app.handleUpstreamListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+	_, cmd := app.handleUpstreamListKey(tea.KeyPressMsg{Code: 'r', Text: "r"})
 	assert.Nil(t, app.rpConfigs, "r must invalidate the cached configs so the next render refetches")
 	assert.NotNil(t, cmd, "r must return a refetch command")
 }
 
 func TestHandleUpstreamListKey_QuitReturnsQuitCmd(t *testing.T) {
 	app := newUpstreamApp()
-	_, cmd := app.handleUpstreamListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	_, cmd := app.handleUpstreamListKey(tea.KeyPressMsg{Code: 'q', Text: "q"})
 	assert.NotNil(t, cmd)
 }
 
 func TestHandleUpstreamListKey_GraphAndHelpModes(t *testing.T) {
 	app := newUpstreamApp()
 
-	_, _ = app.handleUpstreamListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'g'}})
+	_, _ = app.handleUpstreamListKey(tea.KeyPressMsg{Code: 'g', Text: "g"})
 	assert.Equal(t, viewGraph, app.mode)
 
 	app.mode = viewList
-	_, _ = app.handleUpstreamListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
+	_, _ = app.handleUpstreamListKey(tea.KeyPressMsg{Code: '?', Text: "?"})
 	assert.Equal(t, viewHelp, app.mode)
 }

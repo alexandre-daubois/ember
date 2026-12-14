@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"unicode/utf8"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 func (a *App) handleTabSwitch(key string) (tea.Cmd, bool) {
@@ -59,7 +59,7 @@ func moveCursor(key string, cursor *int, maxIdx, pgSize int) {
 	}
 }
 
-func (a *App) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (a *App) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch a.mode {
 	case viewFilter:
 		return a.handleFilterKey(msg)
@@ -76,7 +76,7 @@ func (a *App) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 }
 
-func (a *App) handleGraphKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (a *App) handleGraphKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "esc", "g", "q":
 		// prevMode is overwritten when help opens on top of the graphs, and the
@@ -91,7 +91,7 @@ func (a *App) handleGraphKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return a, nil
 }
 
-func (a *App) handleHelpKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (a *App) handleHelpKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "?", "esc", "q":
 		a.mode = a.prevMode
@@ -101,7 +101,7 @@ func (a *App) handleHelpKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return a, nil
 }
 
-func (a *App) handleListKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (a *App) handleListKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	// Tab-select mode: the user pressed `t`, the next digit selects a tab.
 	// Esc cancels, any other key cancels and falls through to normal routing.
 	if a.pendingTabSelect {
@@ -297,7 +297,7 @@ func (a *App) handleListKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return a, nil
 }
 
-func (a *App) handleDetailKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (a *App) handleDetailKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
 
 	maxIdx := a.listLen() - 1
@@ -322,7 +322,7 @@ func (a *App) handleDetailKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return a, nil
 }
 
-func (a *App) handleFilterKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (a *App) handleFilterKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "ctrl+c":
 		return a, tea.Quit
@@ -342,8 +342,8 @@ func (a *App) handleFilterKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			a.logScrollOffset = 0
 		}
 	default:
-		if utf8.RuneCountInString(msg.String()) == 1 {
-			a.filter += msg.String()
+		if utf8.RuneCountInString(msg.Text) == 1 {
+			a.filter += msg.Text
 			a.cursor = 0
 			a.logScrollOffset = 0
 		}
@@ -351,7 +351,7 @@ func (a *App) handleFilterKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return a, nil
 }
 
-func (a *App) handleConfirmRestartKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (a *App) handleConfirmRestartKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "y", "Y":
 		a.mode = viewList

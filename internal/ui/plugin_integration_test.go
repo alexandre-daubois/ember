@@ -6,8 +6,8 @@ import (
 	"io"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/alexandre-daubois/ember/pkg/plugin"
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -38,7 +38,7 @@ func (p *lifecyclePlugin) View(_, _ int) string {
 	return "content: " + p.viewData
 }
 
-func (p *lifecyclePlugin) HandleKey(msg tea.KeyMsg) bool {
+func (p *lifecyclePlugin) HandleKey(msg tea.KeyPressMsg) bool {
 	return msg.String() == "x"
 }
 
@@ -109,12 +109,12 @@ func TestIntegration_PluginFullLifecycle(t *testing.T) {
 	assert.Equal(t, "content: fetch-2", view)
 
 	// key handling: plugin-consumed key
-	consumed, err := safePluginHandleKey(app.pluginTabs[0].renderer, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'x'}})
+	consumed, err := safePluginHandleKey(app.pluginTabs[0].renderer, tea.KeyPressMsg{Code: 'x', Text: "x"})
 	require.NoError(t, err)
 	assert.True(t, consumed)
 
 	// key handling: non-consumed key
-	consumed, err = safePluginHandleKey(app.pluginTabs[0].renderer, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'z'}})
+	consumed, err = safePluginHandleKey(app.pluginTabs[0].renderer, tea.KeyPressMsg{Code: 'z', Text: "z"})
 	require.NoError(t, err)
 	assert.False(t, consumed)
 

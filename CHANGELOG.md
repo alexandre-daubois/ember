@@ -2,6 +2,12 @@
 
 All notable changes to Ember are documented here.
 
+## Unreleased
+
+### Changed
+
+- **[BC BREAK]** The TUI moves to Bubble Tea v2 and Lip Gloss v2, which changes the experimental plugin API: `Renderer.HandleKey` now takes a `tea.KeyPressMsg` from `charm.land/bubbletea/v2` instead of a `tea.KeyMsg` from `github.com/charmbracelet/bubbletea`. A plugin needs to update its import and its `HandleKey` signature, and a key it matched on `msg.String() == " "` now reads `"space"`.
+
 ## 1.7.2 - 2026-12-14
 
 ### Changed

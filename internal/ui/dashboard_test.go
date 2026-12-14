@@ -13,7 +13,7 @@ import (
 
 func TestRenderSparkline_TooFewValues(t *testing.T) {
 	got := renderSparkline([]float64{1.0}, 10)
-	assert.Equal(t, strings.Repeat(" ", 10), got)
+	assert.Equal(t, strings.Repeat(" ", 10), stripANSI(got))
 }
 
 func TestRenderSparkline_AllZero(t *testing.T) {

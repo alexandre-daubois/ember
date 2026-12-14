@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/model"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/mattn/go-runewidth"
 )
 
@@ -119,7 +119,7 @@ func renderHostDetailPanel(h model.HostDerived, width, height int) string {
 
 	content := fitPanelContent(strings.Join(lines, "\n"), height)
 
-	return boxStyle.Width(width - 2).Render(content)
+	return boxStyle.Width(width).Render(content)
 }
 
 func formatDetailRate(v float64) string {
