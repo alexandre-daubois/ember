@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
 	"github.com/alexandre-daubois/ember/internal/model"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -179,10 +179,10 @@ func TestHandleLogsListKey_PauseToggle(t *testing.T) {
 	buf := model.NewLogBuffer(100)
 	app := newLogsApp(buf)
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	assert.True(t, app.logFrozen)
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	assert.False(t, app.logFrozen)
 }
 
@@ -195,7 +195,7 @@ func TestPause_FreezesRenderedEntries(t *testing.T) {
 	appendLog(t, buf, "second.com", "GET", 200, now)
 
 	app := newLogsApp(buf)
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	require.True(t, app.logFrozen)
 	require.Len(t, app.logSnapshot, 2)
 
@@ -207,7 +207,7 @@ func TestPause_FreezesRenderedEntries(t *testing.T) {
 	assert.NotContains(t, tbl, "after-pause.com")
 	assert.Contains(t, full, "PAUSED")
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	require.False(t, app.logFrozen)
 	require.Nil(t, app.logSnapshot)
 	full = stripANSI(app.renderLogsTab(120, 20))
@@ -219,7 +219,7 @@ func TestPause_EmptyBuffer_StillBlocksLiveEntries(t *testing.T) {
 	buf := model.NewLogBuffer(100)
 	app := newLogsApp(buf)
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	require.True(t, app.logFrozen)
 
 	appendLog(t, buf, "late.com", "GET", 200, time.Now())
@@ -236,7 +236,7 @@ func TestPause_FilterStillAppliesToFrozenWindow(t *testing.T) {
 	appendLog(t, buf, "b.com", "GET", 500, now)
 
 	app := newLogsApp(buf)
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 'p', Text: "p"})
 
 	appendLog(t, buf, "late-5xx.com", "GET", 503, now)
 	app.filter = "500"
@@ -252,7 +252,7 @@ func TestHandleLogsListKey_Clear(t *testing.T) {
 	require.Equal(t, 1, buf.Len())
 
 	app := newLogsApp(buf)
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'c'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 'c', Text: "c"})
 	assert.Equal(t, 0, buf.Len())
 	assert.False(t, app.logFrozen, "clearing must also resume live follow")
 }
@@ -261,7 +261,7 @@ func TestHandleLogsListKey_SlashEntersFilterMode(t *testing.T) {
 	app := newLogsApp(model.NewLogBuffer(10))
 	app.filter = "leftover"
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'/'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: '/', Text: "/"})
 	assert.Equal(t, viewFilter, app.mode)
 	assert.Empty(t, app.filter, "entering filter mode must start from an empty input")
 }
@@ -282,7 +282,7 @@ func TestScroll_AutoFreezesFromLive(t *testing.T) {
 	appendLog(t, buf, "c.com", "GET", 200, now)
 
 	app := newLogsApp(buf)
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyDown})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: tea.KeyDown})
 
 	assert.True(t, app.logFrozen, "pressing down from live view must auto-freeze")
 	assert.Equal(t, 1, app.cursor)
@@ -298,7 +298,7 @@ func TestScroll_FrozenViewDoesNotShiftOnNewArrival(t *testing.T) {
 	appendLog(t, buf, "entry-c.com", "GET", 200, now.Add(-time.Second))
 
 	app := newLogsApp(buf)
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyDown})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	require.True(t, app.logFrozen)
 	require.Equal(t, 1, app.cursor)
 
@@ -318,10 +318,10 @@ func TestScroll_FollowKeyResumesWhenFrozen(t *testing.T) {
 	appendLog(t, buf, "b.com", "GET", 200, now)
 
 	app := newLogsApp(buf)
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyDown})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	require.True(t, app.logFrozen)
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'f'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 'f', Text: "f"})
 	assert.False(t, app.logFrozen, "f must resume live follow")
 	assert.Equal(t, 0, app.cursor)
 }
@@ -333,10 +333,10 @@ func TestScroll_HomeAlsoResumes(t *testing.T) {
 	appendLog(t, buf, "a.com", "GET", 200, now)
 
 	app := newLogsApp(buf)
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	require.True(t, app.logFrozen)
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyHome})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: tea.KeyHome})
 	assert.False(t, app.logFrozen, "home must also resume live follow")
 }
 
@@ -353,7 +353,7 @@ func TestScroll_OffsetLetsCursorGoBeyondViewport(t *testing.T) {
 	app.height = 20 // bodyHeight ~ 9, much smaller than 30 entries
 
 	for i := 0; i < 15; i++ {
-		_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyDown})
+		_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	}
 
 	assert.True(t, app.logFrozen)
@@ -370,12 +370,12 @@ func TestScroll_FilterClearsScrollOffset(t *testing.T) {
 
 	app := newLogsApp(buf)
 	for i := 0; i < 5; i++ {
-		_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyDown})
+		_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	}
 	require.Equal(t, 5, app.cursor)
 
 	app.mode = viewFilter
-	_, _ = app.handleFilterKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'h'}})
+	_, _ = app.handleFilterKey(tea.KeyPressMsg{Code: 'h', Text: "h"})
 
 	assert.Equal(t, 0, app.cursor)
 	assert.Equal(t, 0, app.logScrollOffset)
@@ -395,7 +395,7 @@ func TestHeader_FrozenShowsPausedPill(t *testing.T) {
 	appendLog(t, buf, "a.com", "GET", 200, time.Now())
 	app := newLogsApp(buf)
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	out := stripANSI(app.renderLogsTab(120, 20))
 	assert.Contains(t, out, "PAUSED")
 }
@@ -421,8 +421,8 @@ func TestClampCursor_LeavesLogsTabAlone(t *testing.T) {
 		appendLog(t, buf, "h.com", "GET", 200, now.Add(time.Duration(i)*time.Second))
 	}
 	app := newLogsApp(buf)
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyDown})
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyDown})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: tea.KeyDown})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	require.Equal(t, 2, app.cursor)
 
 	app.clampCursor()
@@ -458,7 +458,7 @@ func TestHandleListKey_JumpFromCaddyToLogs_PreservesSelectedHost(t *testing.T) {
 	app := newCaddyAppWithHosts(buf, "first.com", "second.com", "third.com")
 	app.cursor = 2
 
-	_, _ = app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'l'}})
+	_, _ = app.handleListKey(tea.KeyPressMsg{Code: 'l', Text: "l"})
 
 	assert.Equal(t, tabLogs, app.activeTab)
 	assert.Equal(t, logSelAccessHost, app.logSel.kind, "sidepanel must land on a host entry")
@@ -471,7 +471,7 @@ func TestHandleListKey_JumpFromCaddyToLogs_NoHostLandsOnRuntimeDefault(t *testin
 	app := newCaddyAppWithHosts(buf)
 	app.cursor = 0
 
-	_, _ = app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'l'}})
+	_, _ = app.handleListKey(tea.KeyPressMsg{Code: 'l', Text: "l"})
 
 	assert.Equal(t, tabLogs, app.activeTab)
 	assert.Equal(t, logSelRuntime, app.logSel.kind, "switching to Logs without a host lands on the Runtime default")
@@ -482,7 +482,7 @@ func TestHandleListKey_JumpFromCaddyToLogs_NoBufferIsNoOp(t *testing.T) {
 	app := newCaddyAppWithHosts(nil, "a.com", "b.com")
 	app.cursor = 1
 
-	_, _ = app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'l'}})
+	_, _ = app.handleListKey(tea.KeyPressMsg{Code: 'l', Text: "l"})
 
 	assert.Equal(t, tabCaddy, app.activeTab, "without a log buffer, l must not switch tab")
 }

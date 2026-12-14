@@ -5,9 +5,10 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
 	"github.com/alexandre-daubois/ember/internal/model"
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -181,7 +182,7 @@ func TestDetailPanel_SideLayout(t *testing.T) {
 	app.width = 130
 	app.height = 30
 
-	view := app.View()
+	view := app.View().Content
 	require.NotEmpty(t, view)
 
 	assert.Contains(t, view, "Thread #0")
@@ -196,7 +197,7 @@ func TestDetailPanel_BottomLayout(t *testing.T) {
 	app.width = 70
 	app.height = 30
 
-	view := app.View()
+	view := app.View().Content
 	require.NotEmpty(t, view)
 
 	assert.Contains(t, view, "Thread #0")
@@ -211,13 +212,13 @@ func TestDetailPanel_NavigateWithUpDown(t *testing.T) {
 	app.mode = viewDetail
 	app.cursor = 0
 
-	app.handleDetailKey(tea.KeyMsg{Type: tea.KeyDown})
+	app.handleDetailKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	assert.Equal(t, 1, app.cursor)
 
-	app.handleDetailKey(tea.KeyMsg{Type: tea.KeyDown})
+	app.handleDetailKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	assert.Equal(t, 2, app.cursor)
 
-	app.handleDetailKey(tea.KeyMsg{Type: tea.KeyUp})
+	app.handleDetailKey(tea.KeyPressMsg{Code: tea.KeyUp})
 	assert.Equal(t, 1, app.cursor)
 }
 
@@ -226,7 +227,7 @@ func TestDetailPanel_EscClosesPanel(t *testing.T) {
 		mode: viewDetail,
 	}
 
-	app.handleDetailKey(tea.KeyMsg{Type: tea.KeyEsc})
+	app.handleDetailKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Equal(t, viewList, app.mode)
 }
 
@@ -235,7 +236,7 @@ func TestDetailPanel_CtrlCQuits(t *testing.T) {
 		mode: viewDetail,
 	}
 
-	_, cmd := app.handleDetailKey(tea.KeyMsg{Type: tea.KeyCtrlC})
+	_, cmd := app.handleDetailKey(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 
 	require.NotNil(t, cmd, "ctrl+c must quit from the detail view like everywhere else")
 	assert.IsType(t, tea.QuitMsg{}, cmd())
@@ -522,7 +523,7 @@ func TestHostDetailPanel_SideLayout(t *testing.T) {
 	app.width = 130
 	app.height = 30
 
-	view := app.View()
+	view := app.View().Content
 	require.NotEmpty(t, view)
 	assert.Contains(t, view, "example.com")
 	assert.Contains(t, view, "Traffic")
@@ -536,7 +537,7 @@ func TestHostDetailPanel_BottomLayout(t *testing.T) {
 	app.width = 70
 	app.height = 30
 
-	view := app.View()
+	view := app.View().Content
 	require.NotEmpty(t, view)
 	assert.Contains(t, view, "example.com")
 }
@@ -547,7 +548,7 @@ func TestHostDetailPanel_EnterOpensDetail(t *testing.T) {
 	})
 	app.mode = viewList
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyEnter})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.Equal(t, viewDetail, app.mode)
 }
 
@@ -557,7 +558,7 @@ func TestHostDetailPanel_RestartNotAvailable(t *testing.T) {
 	})
 	app.mode = viewDetail
 
-	app.handleDetailKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+	app.handleDetailKey(tea.KeyPressMsg{Code: 'r', Text: "r"})
 	assert.Equal(t, viewDetail, app.mode, "r should not trigger restart on Caddy tab")
 }
 
@@ -700,4 +701,24 @@ func newAppWithHosts(hosts []model.HostDerived) *App {
 	app.state.Update(snap)
 	app.state.HostDerived = hosts
 	return app
+}
+
+// Pins the rendered width of bordered blocks to the width they are given, borders included.
+func TestBorderedPanels_RenderAtRequestedWidth(t *testing.T) {
+	thread := fetcher.ThreadDebugState{Index: 1, IsBusy: true, CurrentURI: "/x"}
+	cases := []struct {
+		name  string
+		out   string
+		width int
+	}{
+		{"thread detail", renderDetailPanel(thread, 44, 30, nil, time.Now()), 44},
+		{"host detail", renderHostDetailPanel(model.HostDerived{Host: "example.com"}, 44, 30), 44},
+		{"logs sidepanel", renderSidepanel(nil, 0, false, 20, 10), 20},
+		{"logs sidepanel below its minimum", renderSidepanel(nil, 0, false, 3, 10), 5},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.width, lipgloss.Width(tc.out))
+		})
+	}
 }

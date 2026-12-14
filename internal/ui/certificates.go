@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
 	"github.com/alexandre-daubois/ember/internal/model"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 )
 
 const (
@@ -217,7 +217,7 @@ func certExpiryWarning(certs []fetcher.CertificateInfo) string {
 	return fmt.Sprintf("⚠ %d certificates expiring soon", expiring)
 }
 
-func (a *App) handleCertListKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (a *App) handleCertListKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	certs := a.filteredCerts()
 	maxIdx := len(certs) - 1
 	if maxIdx < 0 {

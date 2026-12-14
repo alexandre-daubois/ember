@@ -6,7 +6,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -285,19 +285,19 @@ func TestHandleConfigKey_Navigation(t *testing.T) {
 		configCursor: 0,
 	}
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'j'}})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: 'j', Text: "j"})
 	assert.Equal(t, 1, app.configCursor)
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'j'}})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: 'j', Text: "j"})
 	assert.Equal(t, 2, app.configCursor)
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'k'}})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: 'k', Text: "k"})
 	assert.Equal(t, 1, app.configCursor)
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyEnd})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: tea.KeyEnd})
 	assert.Equal(t, 3, app.configCursor)
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyHome})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: tea.KeyHome})
 	assert.Equal(t, 0, app.configCursor)
 }
 
@@ -312,7 +312,7 @@ func TestHandleConfigKey_ShiftTab(t *testing.T) {
 		configRoot: root,
 	}
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyShiftTab})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
 	assert.Equal(t, tabCaddy, app.activeTab)
 }
 
@@ -331,10 +331,10 @@ func TestHandleConfigKey_ExpandCollapse(t *testing.T) {
 	obj := root.children[0]
 	assert.False(t, obj.expanded)
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyEnter})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.True(t, obj.expanded)
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyLeft})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: tea.KeyLeft})
 	assert.False(t, obj.expanded)
 }
 
@@ -351,7 +351,7 @@ func TestHandleConfigKey_CollapseJumpsToParent(t *testing.T) {
 		configCursor: 2,
 	}
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyLeft})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: tea.KeyLeft})
 
 	assert.Equal(t, 1, app.configCursor)
 }
@@ -369,7 +369,7 @@ func TestHandleConfigKey_EscClearsFilter(t *testing.T) {
 		configFilterMode: false,
 	}
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyEscape})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Empty(t, app.configFilter, "Esc should clear the search filter")
 }
 
@@ -386,7 +386,7 @@ func TestHandleConfigKey_EscCancelsFilterMode(t *testing.T) {
 		configFilterMode: true,
 	}
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyEscape})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.False(t, app.configFilterMode)
 	assert.Empty(t, app.configFilter)
 }
@@ -403,7 +403,7 @@ func TestHandleConfigKey_ExpandOnLeaf(t *testing.T) {
 		configCursor: 1,
 	}
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyEnter})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.False(t, root.children[0].expanded)
 }
 
@@ -419,11 +419,11 @@ func TestHandleConfigKey_ExpandAllCollapseAll(t *testing.T) {
 		configCursor: 0,
 	}
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'e'}})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: 'e', Text: "e"})
 	assert.True(t, root.children[0].expanded)
 	assert.True(t, root.children[0].children[0].expanded)
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'E'}})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: 'E', Text: "E"})
 	assert.False(t, root.expanded)
 	assert.False(t, root.children[0].expanded)
 }
@@ -435,7 +435,7 @@ func TestHandleConfigKey_Quit(t *testing.T) {
 		tabStates: map[tab]*tabState{tabCaddy: {}, tabConfig: {}},
 	}
 
-	_, cmd := app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	_, cmd := app.handleConfigListKey(tea.KeyPressMsg{Code: 'q', Text: "q"})
 	assert.NotNil(t, cmd)
 }
 
@@ -446,7 +446,7 @@ func TestHandleConfigKey_HelpToggle(t *testing.T) {
 		tabStates: map[tab]*tabState{tabCaddy: {}, tabConfig: {}},
 	}
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: '?', Text: "?"})
 	assert.Equal(t, viewHelp, app.mode)
 	assert.Equal(t, viewList, app.prevMode)
 }
@@ -462,17 +462,17 @@ func TestHandleConfigKey_FilterMode(t *testing.T) {
 		configRoot: root,
 	}
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'/'}})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: '/', Text: "/"})
 	assert.True(t, app.configFilterMode)
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'h'}})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: 'h', Text: "h"})
 	assert.Equal(t, "h", app.configFilter)
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyBackspace})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: tea.KeyBackspace})
 	assert.Empty(t, app.configFilter)
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'t'}})
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyEnter})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: 't', Text: "t"})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.False(t, app.configFilterMode)
 	assert.Equal(t, "t", app.configFilter)
 }
@@ -489,10 +489,10 @@ func TestHandleConfigFilterKey_AcceptsNonASCII(t *testing.T) {
 		configFilterMode: true,
 	}
 
-	app.handleConfigFilterKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'é'}})
+	app.handleConfigFilterKey(tea.KeyPressMsg{Code: 'é', Text: "é"})
 	assert.Equal(t, "é", app.configFilter)
 
-	app.handleConfigFilterKey(tea.KeyMsg{Type: tea.KeyBackspace})
+	app.handleConfigFilterKey(tea.KeyPressMsg{Code: tea.KeyBackspace})
 	assert.Empty(t, app.configFilter)
 }
 
@@ -510,18 +510,18 @@ func TestHandleConfigKey_SearchNavigation(t *testing.T) {
 		configCursor: 0,
 	}
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'n'}})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: 'n', Text: "n"})
 	assert.Equal(t, 1, app.configCursor, "first match: abc at index 1")
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'n'}})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: 'n', Text: "n"})
 	assert.Equal(t, 2, app.configCursor, "second match: abx at index 2")
 
 	// Wrap around to first match
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'n'}})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: 'n', Text: "n"})
 	assert.Equal(t, 1, app.configCursor, "wraps to first match")
 
 	app.configCursor = 2
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'N'}})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: 'N', Text: "N"})
 	assert.Equal(t, 1, app.configCursor, "reverse: abc at index 1")
 }
 
@@ -538,10 +538,10 @@ func TestHandleConfigKey_PgUpPgDown(t *testing.T) {
 		height:       20,
 	}
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyPgDown})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: tea.KeyPgDown})
 	assert.Positive(t, app.configCursor)
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyPgUp})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: tea.KeyPgUp})
 	assert.Equal(t, 0, app.configCursor)
 }
 
@@ -611,4 +611,16 @@ func TestRenderConfigTree_TruncatesUTF8Safely(t *testing.T) {
 	plain := stripANSI(out)
 	assert.Contains(t, plain, "…")
 	assert.True(t, utf8.ValidString(plain))
+}
+
+func TestHandleConfigFilterKey_SpaceTypesASpace(t *testing.T) {
+	app := &App{configFilterMode: true, configFilter: "a"}
+	app.handleConfigFilterKey(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
+	assert.Equal(t, "a ", app.configFilter)
+}
+
+func TestHandleConfigFilterKey_ModifiedKeyTypesNothing(t *testing.T) {
+	app := &App{configFilterMode: true, configFilter: "a"}
+	app.handleConfigFilterKey(tea.KeyPressMsg{Code: 'a', Mod: tea.ModCtrl})
+	assert.Equal(t, "a", app.configFilter)
 }

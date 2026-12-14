@@ -3,8 +3,8 @@ package ui
 import (
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/model"
-	"github.com/charmbracelet/lipgloss"
 )
 
 // logSelKind identifies which slice of the log view the sidepanel is pointing
@@ -243,7 +243,7 @@ func renderSidepanel(items []sidepanelItem, selectedIdx int, focused bool, width
 	}
 
 	body := strings.Join(lines, "\n")
-	return sidepanelBorderStyle.Width(innerWidth).Render(body)
+	return sidepanelBorderStyle.Width(innerWidth + 1).Render(body)
 }
 
 // padOrTrunc clamps a string to exactly `width` display cells, appending

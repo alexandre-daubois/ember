@@ -6,7 +6,7 @@ import (
 	"io"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -38,7 +38,7 @@ func (p *fakeFullPlugin) Fetch(_ context.Context) (any, error) {
 
 func (p *fakeFullPlugin) Update(data any, _, _ int) plugin.Renderer { return p }
 func (p *fakeFullPlugin) View(_, _ int) string                      { return "view" }
-func (p *fakeFullPlugin) HandleKey(_ tea.KeyMsg) bool               { return false }
+func (p *fakeFullPlugin) HandleKey(_ tea.KeyPressMsg) bool          { return false }
 func (p *fakeFullPlugin) StatusCount() string                       { return "42" }
 func (p *fakeFullPlugin) HelpBindings() []plugin.HelpBinding {
 	return []plugin.HelpBinding{{Key: "x", Desc: "do something"}}
@@ -159,7 +159,7 @@ func TestRendererInterface(t *testing.T) {
 	updated := p.Update("data", 80, 24)
 	assert.NotNil(t, updated)
 	assert.Equal(t, "view", updated.View(80, 24))
-	assert.False(t, updated.HandleKey(tea.KeyMsg{}))
+	assert.False(t, updated.HandleKey(tea.KeyPressMsg{}))
 	assert.Equal(t, "42", updated.StatusCount())
 	assert.Len(t, updated.HelpBindings(), 1)
 }

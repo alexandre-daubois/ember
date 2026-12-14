@@ -31,7 +31,7 @@ import (
 	"fmt"
 	"io"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/alexandre-daubois/ember/pkg/metrics"
 )
@@ -139,7 +139,7 @@ type Renderer interface {
 
 	// HandleKey handles key presses when this plugin's tab is active.
 	// Return true if the key was consumed.
-	HandleKey(msg tea.KeyMsg) bool
+	HandleKey(msg tea.KeyPressMsg) bool
 
 	// StatusCount returns a short string shown as a badge in the tab bar
 	// (e.g., "12 blocked"). Return "" for no badge.

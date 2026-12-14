@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/model"
 	"github.com/alexandre-daubois/ember/pkg/plugin"
-	"github.com/charmbracelet/lipgloss"
 )
 
 type binding struct {

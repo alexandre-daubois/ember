@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/model"
-	"github.com/charmbracelet/lipgloss"
 )
 
 const (

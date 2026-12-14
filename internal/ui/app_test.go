@@ -2,14 +2,16 @@ package ui
 
 import (
 	"fmt"
+	"image/color"
 	"strings"
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
 	"github.com/alexandre-daubois/ember/internal/model"
 	"github.com/alexandre-daubois/ember/pkg/plugin"
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -157,10 +159,25 @@ func TestFilteredThreads_NoMatch(t *testing.T) {
 	assert.Empty(t, result)
 }
 
+func TestBackgroundColorMsg_SwitchesPalette(t *testing.T) {
+	t.Cleanup(func() { hasDarkBackground = true })
+	rgba := func(c color.Color) [4]uint32 {
+		r, g, b, a := c.RGBA()
+		return [4]uint32{r, g, b, a}
+	}
+	app := &App{}
+
+	app.Update(tea.BackgroundColorMsg{Color: lipgloss.Color("#FFFFFF")})
+	assert.Equal(t, rgba(ember.light), rgba(ember), "a light background must select the light palette")
+
+	app.Update(tea.BackgroundColorMsg{Color: lipgloss.Color("#000000")})
+	assert.Equal(t, rgba(ember.dark), rgba(ember), "a dark background must select the dark palette")
+}
+
 func TestGraphToggle(t *testing.T) {
 	app := &App{mode: viewList}
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'g'}})
+	app.handleListKey(tea.KeyPressMsg{Code: 'g', Text: "g"})
 	assert.Equal(t, viewGraph, app.mode, "pressing g should switch to graph view")
 	assert.Equal(t, viewList, app.prevMode, "prevMode should remember list")
 }
@@ -168,14 +185,14 @@ func TestGraphToggle(t *testing.T) {
 func TestGraphEscReturns(t *testing.T) {
 	app := &App{mode: viewGraph, prevMode: viewGraph}
 
-	app.handleGraphKey(tea.KeyMsg{Type: tea.KeyEscape})
+	app.handleGraphKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Equal(t, viewList, app.mode, "Esc should return to the list even after help overwrote prevMode")
 }
 
 func TestGraphGReturns(t *testing.T) {
 	app := &App{mode: viewGraph, prevMode: viewGraph}
 
-	app.handleGraphKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'g'}})
+	app.handleGraphKey(tea.KeyPressMsg{Code: 'g', Text: "g"})
 	assert.Equal(t, viewList, app.mode, "g should return to the list even after help overwrote prevMode")
 }
 
@@ -539,7 +556,7 @@ func TestEmptyFilterResults_FrankenPHP(t *testing.T) {
 	app.width = 120
 	app.height = 40
 
-	output := app.View()
+	output := app.View().Content
 	assert.Contains(t, output, "No matches")
 }
 
@@ -564,7 +581,7 @@ func TestEmptyFilterResults_Caddy(t *testing.T) {
 		},
 	})
 
-	output := app.View()
+	output := app.View().Content
 	assert.Contains(t, output, "No matches")
 }
 
@@ -588,7 +605,7 @@ func TestView_UpstreamsPresentSuppressesConnectionError(t *testing.T) {
 		Errors: []string{"read process stats: permission denied"},
 	})
 
-	out := stripANSI(app.View())
+	out := stripANSI(app.View().Content)
 	assert.NotContains(t, out, "Cannot reach the Caddy admin API")
 }
 
@@ -606,7 +623,7 @@ func TestView_NoDataWithErrorShowsConnectionError(t *testing.T) {
 		Errors:  []string{"connection refused"},
 	})
 
-	out := stripANSI(app.View())
+	out := stripANSI(app.View().Content)
 	assert.Contains(t, out, "Cannot reach the Caddy admin API")
 	assert.Contains(t, out, "connection refused")
 }
@@ -624,7 +641,7 @@ func TestView_BottomDetailFitsWithinHeight(t *testing.T) {
 		app.height = h
 		app.mode = viewDetail
 		app.cursor = 0
-		lines := strings.Count(app.View(), "\n") + 1
+		lines := strings.Count(app.View().Content, "\n") + 1
 		assert.LessOrEqualf(t, lines, h,
 			"host detail panel must not push content past the %d-line terminal", h)
 	}
@@ -635,7 +652,7 @@ func TestView_BottomDetailFitsWithinHeight(t *testing.T) {
 		app.height = h
 		app.mode = viewDetail
 		app.cursor = 0
-		lines := strings.Count(app.View(), "\n") + 1
+		lines := strings.Count(app.View().Content, "\n") + 1
 		assert.LessOrEqualf(t, lines, h,
 			"thread detail panel must not push content past the %d-line terminal", h)
 	}
@@ -644,25 +661,25 @@ func TestView_BottomDetailFitsWithinHeight(t *testing.T) {
 func TestEnter_EmptyListStaysInList(t *testing.T) {
 	app := newAppWithHosts(nil)
 	app.mode = viewList
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyEnter})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.Equal(t, viewList, app.mode, "Enter on an empty host list must not enter detail mode")
 
 	app2 := newAppWithThreads(nil)
 	app2.mode = viewList
-	app2.handleListKey(tea.KeyMsg{Type: tea.KeyEnter})
+	app2.handleListKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.Equal(t, viewList, app2.mode, "Enter on an empty thread list must not enter detail mode")
 }
 
 func TestHandleFilterKey_AcceptsNonASCII(t *testing.T) {
 	app := &App{mode: viewFilter}
 
-	app.handleFilterKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("é")})
-	app.handleFilterKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("à")})
+	app.handleFilterKey(tea.KeyPressMsg{Code: 'é', Text: "é"})
+	app.handleFilterKey(tea.KeyPressMsg{Code: 'à', Text: "à"})
 	assert.Equal(t, "éà", app.filter, "multi-byte runes must be accepted into the filter")
 
 	// Backspace must drop the last rune, not a single byte (which would corrupt
 	// the multi-byte character).
-	app.handleFilterKey(tea.KeyMsg{Type: tea.KeyBackspace})
+	app.handleFilterKey(tea.KeyPressMsg{Code: tea.KeyBackspace})
 	assert.Equal(t, "é", app.filter, "backspace must remove a whole rune")
 }
 
@@ -670,7 +687,7 @@ func TestHome_GoesToStart(t *testing.T) {
 	app := newAppWithThreads(make([]fetcher.ThreadDebugState, 10))
 	app.cursor = 5
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyHome})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyHome})
 	assert.Equal(t, 0, app.cursor)
 }
 
@@ -682,7 +699,7 @@ func TestEnd_GoesToEnd(t *testing.T) {
 	app := newAppWithThreads(threads)
 	app.cursor = 0
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyEnd})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyEnd})
 	assert.Equal(t, 9, app.cursor)
 }
 
@@ -695,7 +712,7 @@ func TestPgDown_MovesByPage(t *testing.T) {
 	app.cursor = 0
 	app.height = 20
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyPgDown})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyPgDown})
 	assert.Equal(t, app.pageSize(), app.cursor)
 }
 
@@ -708,7 +725,7 @@ func TestPgUp_ClampsToZero(t *testing.T) {
 	app.cursor = 3
 	app.height = 40
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyPgUp})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyPgUp})
 	assert.Equal(t, 0, app.cursor)
 }
 
@@ -717,7 +734,7 @@ func TestHome_DetailMode(t *testing.T) {
 	app.cursor = 5
 	app.mode = viewDetail
 
-	app.handleDetailKey(tea.KeyMsg{Type: tea.KeyHome})
+	app.handleDetailKey(tea.KeyPressMsg{Code: tea.KeyHome})
 	assert.Equal(t, 0, app.cursor)
 }
 
@@ -730,14 +747,14 @@ func TestEnd_DetailMode(t *testing.T) {
 	app.cursor = 0
 	app.mode = viewDetail
 
-	app.handleDetailKey(tea.KeyMsg{Type: tea.KeyEnd})
+	app.handleDetailKey(tea.KeyPressMsg{Code: tea.KeyEnd})
 	assert.Equal(t, 9, app.cursor)
 }
 
 func TestHelpToggle(t *testing.T) {
 	app := &App{mode: viewList}
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
+	app.handleListKey(tea.KeyPressMsg{Code: '?', Text: "?"})
 	assert.Equal(t, viewHelp, app.mode, "pressing ? should switch to help view")
 	assert.Equal(t, viewList, app.prevMode, "prevMode should remember list")
 }
@@ -745,14 +762,14 @@ func TestHelpToggle(t *testing.T) {
 func TestHelpEscReturns(t *testing.T) {
 	app := &App{mode: viewHelp, prevMode: viewList}
 
-	app.handleHelpKey(tea.KeyMsg{Type: tea.KeyEscape})
+	app.handleHelpKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Equal(t, viewList, app.mode, "Esc should return to previous view")
 }
 
 func TestGraphQReturns(t *testing.T) {
 	app := &App{mode: viewGraph, prevMode: viewList}
 
-	_, cmd := app.handleGraphKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	_, cmd := app.handleGraphKey(tea.KeyPressMsg{Code: 'q', Text: "q"})
 	assert.Nil(t, cmd, "q in graph view should not quit")
 	assert.Equal(t, viewList, app.mode, "q should return to the list")
 }
@@ -761,11 +778,11 @@ func TestGraphQReturnsToListAfterHelp(t *testing.T) {
 	app := &App{mode: viewList}
 
 	for _, r := range "g?q" {
-		app.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+		app.handleKey(tea.KeyPressMsg{Code: r, Text: string(r)})
 	}
 	require.Equal(t, viewGraph, app.mode, "q in help opened from the graphs should return to the graphs")
 
-	_, cmd := app.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	_, cmd := app.handleKey(tea.KeyPressMsg{Code: 'q', Text: "q"})
 	assert.Nil(t, cmd)
 	assert.Equal(t, viewList, app.mode, "q in the graphs should return to the list even after help overwrote prevMode")
 }
@@ -773,7 +790,7 @@ func TestGraphQReturnsToListAfterHelp(t *testing.T) {
 func TestGraphCtrlCQuits(t *testing.T) {
 	app := &App{mode: viewGraph, prevMode: viewList}
 
-	_, cmd := app.handleGraphKey(tea.KeyMsg{Type: tea.KeyCtrlC})
+	_, cmd := app.handleGraphKey(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 	require.NotNil(t, cmd, "ctrl+c in graph view should return a quit command")
 	assert.IsType(t, tea.QuitMsg{}, cmd())
 }
@@ -781,7 +798,7 @@ func TestGraphCtrlCQuits(t *testing.T) {
 func TestHelpQReturns(t *testing.T) {
 	app := &App{mode: viewHelp, prevMode: viewGraph}
 
-	_, cmd := app.handleHelpKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	_, cmd := app.handleHelpKey(tea.KeyPressMsg{Code: 'q', Text: "q"})
 	assert.Nil(t, cmd, "q in help view should not quit")
 	assert.Equal(t, viewGraph, app.mode, "q should return to previous view")
 }
@@ -789,7 +806,7 @@ func TestHelpQReturns(t *testing.T) {
 func TestHelpCtrlCQuits(t *testing.T) {
 	app := &App{mode: viewHelp, prevMode: viewList}
 
-	_, cmd := app.handleHelpKey(tea.KeyMsg{Type: tea.KeyCtrlC})
+	_, cmd := app.handleHelpKey(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 	require.NotNil(t, cmd, "ctrl+c in help view should return a quit command")
 	assert.IsType(t, tea.QuitMsg{}, cmd())
 }
@@ -797,7 +814,7 @@ func TestHelpCtrlCQuits(t *testing.T) {
 func TestHelpFromDetailView(t *testing.T) {
 	app := &App{mode: viewDetail}
 
-	app.handleDetailKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
+	app.handleDetailKey(tea.KeyPressMsg{Code: '?', Text: "?"})
 	assert.Equal(t, viewHelp, app.mode, "pressing ? from detail should switch to help view")
 	assert.Equal(t, viewDetail, app.prevMode, "prevMode should remember detail")
 }
@@ -806,10 +823,10 @@ func TestTabSwitch_TabKey(t *testing.T) {
 	app := newAppWithThreads([]fetcher.ThreadDebugState{{Index: 0, IsWaiting: true}})
 	assert.Equal(t, tabFrankenPHP, app.activeTab)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyTab})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyTab})
 	assert.Equal(t, tabCaddy, app.activeTab)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyTab})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyTab})
 	assert.Equal(t, tabFrankenPHP, app.activeTab)
 }
 
@@ -817,10 +834,10 @@ func TestTabSwitch_ShiftTabKey(t *testing.T) {
 	app := newAppWithThreads([]fetcher.ThreadDebugState{{Index: 0, IsWaiting: true}})
 	assert.Equal(t, tabFrankenPHP, app.activeTab)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyShiftTab})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
 	assert.Equal(t, tabCaddy, app.activeTab)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyShiftTab})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
 	assert.Equal(t, tabFrankenPHP, app.activeTab)
 }
 
@@ -828,10 +845,10 @@ func TestTabSwitch_ShiftTabReversesTab(t *testing.T) {
 	app := newAppWithThreads([]fetcher.ThreadDebugState{{Index: 0, IsWaiting: true}})
 	assert.Equal(t, tabFrankenPHP, app.activeTab)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyTab})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyTab})
 	assert.Equal(t, tabCaddy, app.activeTab)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyShiftTab})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
 	assert.Equal(t, tabFrankenPHP, app.activeTab, "Shift+Tab should reverse Tab direction")
 }
 
@@ -841,20 +858,20 @@ func TestTabSwitch_ShiftTabPreservesCursorPerTab(t *testing.T) {
 	})
 	app.cursor = 2
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyShiftTab})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
 	assert.Equal(t, 0, app.cursor, "Caddy tab should start at cursor 0")
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyShiftTab})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
 	assert.Equal(t, 2, app.cursor, "FrankenPHP tab should restore cursor")
 }
 
 func TestTabSwitch_NumberKeys(t *testing.T) {
 	app := newAppWithThreads([]fetcher.ThreadDebugState{{Index: 0, IsWaiting: true}})
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'1'}})
+	app.handleListKey(tea.KeyPressMsg{Code: '1', Text: "1"})
 	assert.Equal(t, tabCaddy, app.activeTab)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'2'}})
+	app.handleListKey(tea.KeyPressMsg{Code: '2', Text: "2"})
 	assert.Equal(t, tabFrankenPHP, app.activeTab)
 }
 
@@ -864,10 +881,10 @@ func TestTabSwitch_PreservesCursorPerTab(t *testing.T) {
 	})
 	app.cursor = 2
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyTab})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyTab})
 	assert.Equal(t, 0, app.cursor, "Caddy tab should start at cursor 0")
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyTab})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyTab})
 	assert.Equal(t, 2, app.cursor, "FrankenPHP tab should restore cursor")
 }
 
@@ -877,10 +894,10 @@ func TestTabSwitch_PreservesFilterPerTab(t *testing.T) {
 	})
 	app.filter = "worker"
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyTab})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyTab})
 	assert.Empty(t, app.filter, "Caddy tab should start with empty filter")
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyTab})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyTab})
 	assert.Equal(t, "worker", app.filter, "FrankenPHP tab should restore filter")
 }
 
@@ -891,7 +908,7 @@ func TestTabSwitch_Key2NoOpWithSingleTab(t *testing.T) {
 		tabStates: map[tab]*tabState{tabCaddy: {}},
 	}
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'2'}})
+	app.handleListKey(tea.KeyPressMsg{Code: '2', Text: "2"})
 	assert.Equal(t, tabCaddy, app.activeTab)
 }
 
@@ -904,11 +921,11 @@ func TestTabSelectMode_SwitchesViaT_Then_Digit(t *testing.T) {
 	}
 	app.activeTab = tabCaddy
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'t'}})
+	app.handleListKey(tea.KeyPressMsg{Code: 't', Text: "t"})
 	assert.True(t, app.pendingTabSelect, "t should enter tab-select mode")
 	assert.Equal(t, tabCaddy, app.activeTab, "t alone must not switch tabs")
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'5'}})
+	app.handleListKey(tea.KeyPressMsg{Code: '5', Text: "5"})
 	assert.False(t, app.pendingTabSelect, "digit should leave tab-select mode")
 	assert.Equal(t, tabLogs, app.activeTab, "digit 5 should switch to 5th tab")
 }
@@ -917,10 +934,10 @@ func TestTabSelectMode_EscCancels(t *testing.T) {
 	app := newAppWithThreads([]fetcher.ThreadDebugState{{Index: 0, IsWaiting: true}})
 	app.activeTab = tabCaddy
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'t'}})
+	app.handleListKey(tea.KeyPressMsg{Code: 't', Text: "t"})
 	assert.True(t, app.pendingTabSelect)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyEsc})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.False(t, app.pendingTabSelect, "esc should leave tab-select mode")
 	assert.Equal(t, tabCaddy, app.activeTab, "esc must not switch tabs")
 }
@@ -930,10 +947,10 @@ func TestTabSelectMode_OutOfRangeIgnored(t *testing.T) {
 	// 2 tabs only; digit 9 is out of range.
 	app.activeTab = tabCaddy
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'t'}})
+	app.handleListKey(tea.KeyPressMsg{Code: 't', Text: "t"})
 	assert.True(t, app.pendingTabSelect)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'9'}})
+	app.handleListKey(tea.KeyPressMsg{Code: '9', Text: "9"})
 	assert.False(t, app.pendingTabSelect, "out-of-range digit should still leave the mode")
 	assert.Equal(t, tabCaddy, app.activeTab, "out-of-range digit must not switch tabs")
 }
@@ -945,7 +962,7 @@ func TestTabSelectMode_PluginConsumesT(t *testing.T) {
 	app := NewApp(nil, cfg)
 	app.switchTab(tabPluginBase)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'t'}})
+	app.handleListKey(tea.KeyPressMsg{Code: 't', Text: "t"})
 	assert.Equal(t, "t", p.lastKey, "plugin should receive the t keystroke first")
 	assert.False(t, app.pendingTabSelect, "plugin consumed t, no tab-select mode")
 }
@@ -961,7 +978,7 @@ func TestPluginTab_DigitFallsThroughToTabSwitch(t *testing.T) {
 	app.switchTab(tabPluginBase)
 	require.Equal(t, tabPluginBase, app.activeTab, "test precondition: plugin tab active")
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'1'}})
+	app.handleListKey(tea.KeyPressMsg{Code: '1', Text: "1"})
 	assert.Equal(t, tabCaddy, app.activeTab, "digit 1 should fall through to tab switch when plugin returns false")
 }
 
@@ -975,7 +992,7 @@ func TestPluginTab_DigitConsumedByPlugin(t *testing.T) {
 	app.switchTab(tabPluginBase)
 	require.Equal(t, tabPluginBase, app.activeTab, "test precondition: plugin tab active")
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'1'}})
+	app.handleListKey(tea.KeyPressMsg{Code: '1', Text: "1"})
 	assert.Equal(t, "1", p.lastKey, "plugin should receive the digit first")
 	assert.Equal(t, tabPluginBase, app.activeTab, "digit 1 must not switch tabs when plugin consumes it")
 }
@@ -1008,31 +1025,31 @@ func TestEnableFrankenPHP_OnFetch(t *testing.T) {
 
 func TestHandleKey_DispatchesToFilter(t *testing.T) {
 	app := &App{mode: viewFilter}
-	app.handleKey(tea.KeyMsg{Type: tea.KeyEscape})
+	app.handleKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Equal(t, viewList, app.mode, "handleKey should dispatch to handleFilterKey in filter mode")
 }
 
 func TestHandleKey_DispatchesToDetail(t *testing.T) {
 	app := &App{mode: viewDetail}
-	app.handleKey(tea.KeyMsg{Type: tea.KeyEscape})
+	app.handleKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Equal(t, viewList, app.mode, "handleKey should dispatch to handleDetailKey in detail mode")
 }
 
 func TestHandleKey_DispatchesToConfirm(t *testing.T) {
 	app := &App{mode: viewConfirmRestart}
-	app.handleKey(tea.KeyMsg{Type: tea.KeyEscape})
+	app.handleKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Equal(t, viewList, app.mode, "handleKey should dispatch to handleConfirmRestartKey in confirm mode")
 }
 
 func TestHandleKey_DispatchesToGraph(t *testing.T) {
 	app := &App{mode: viewGraph, prevMode: viewList}
-	app.handleKey(tea.KeyMsg{Type: tea.KeyEscape})
+	app.handleKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Equal(t, viewList, app.mode, "handleKey should dispatch to handleGraphKey in graph mode")
 }
 
 func TestHandleKey_DispatchesToHelp(t *testing.T) {
 	app := &App{mode: viewHelp, prevMode: viewList}
-	app.handleKey(tea.KeyMsg{Type: tea.KeyEscape})
+	app.handleKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Equal(t, viewList, app.mode, "handleKey should dispatch to handleHelpKey in help mode")
 }
 
@@ -1042,20 +1059,20 @@ func TestHandleKey_DefaultToList(t *testing.T) {
 	})
 	app.mode = viewList
 	app.cursor = 0
-	app.handleKey(tea.KeyMsg{Type: tea.KeyDown})
+	app.handleKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	assert.Equal(t, 1, app.cursor, "handleKey should dispatch to handleListKey by default")
 }
 
 func TestHandleFilterKey_EscCancelsFilter(t *testing.T) {
 	app := &App{mode: viewFilter, filter: "test"}
-	app.handleFilterKey(tea.KeyMsg{Type: tea.KeyEscape})
+	app.handleFilterKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Equal(t, viewList, app.mode)
 	assert.Empty(t, app.filter, "esc should clear filter")
 }
 
 func TestHandleFilterKey_EnterConfirmsFilter(t *testing.T) {
 	app := &App{mode: viewFilter, filter: "test", cursor: 5}
-	app.handleFilterKey(tea.KeyMsg{Type: tea.KeyEnter})
+	app.handleFilterKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.Equal(t, viewList, app.mode)
 	assert.Equal(t, "test", app.filter, "enter should keep filter")
 	assert.Equal(t, 0, app.cursor, "enter should reset cursor")
@@ -1063,27 +1080,39 @@ func TestHandleFilterKey_EnterConfirmsFilter(t *testing.T) {
 
 func TestHandleFilterKey_BackspaceRemovesLastChar(t *testing.T) {
 	app := &App{mode: viewFilter, filter: "test"}
-	app.handleFilterKey(tea.KeyMsg{Type: tea.KeyBackspace})
+	app.handleFilterKey(tea.KeyPressMsg{Code: tea.KeyBackspace})
 	assert.Equal(t, "tes", app.filter)
 }
 
 func TestHandleFilterKey_BackspaceOnEmptyFilter(t *testing.T) {
 	app := &App{mode: viewFilter, filter: ""}
-	app.handleFilterKey(tea.KeyMsg{Type: tea.KeyBackspace})
+	app.handleFilterKey(tea.KeyPressMsg{Code: tea.KeyBackspace})
 	assert.Empty(t, app.filter)
 }
 
 func TestHandleFilterKey_TypeCharacter(t *testing.T) {
 	app := &App{mode: viewFilter, filter: "te", cursor: 5}
-	app.handleFilterKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'s'}})
+	app.handleFilterKey(tea.KeyPressMsg{Code: 's', Text: "s"})
 	assert.Equal(t, "tes", app.filter)
 	assert.Equal(t, 0, app.cursor, "typing should reset cursor")
+}
+
+func TestHandleFilterKey_SpaceTypesASpace(t *testing.T) {
+	app := &App{mode: viewFilter, filter: "GET"}
+	app.handleFilterKey(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
+	assert.Equal(t, "GET ", app.filter)
+}
+
+func TestHandleFilterKey_ModifiedKeyTypesNothing(t *testing.T) {
+	app := &App{mode: viewFilter, filter: "GET"}
+	app.handleFilterKey(tea.KeyPressMsg{Code: 'a', Mod: tea.ModCtrl})
+	assert.Equal(t, "GET", app.filter)
 }
 
 func TestHandleFilterKey_CtrlCQuits(t *testing.T) {
 	app := &App{mode: viewFilter, filter: "test"}
 
-	_, cmd := app.handleFilterKey(tea.KeyMsg{Type: tea.KeyCtrlC})
+	_, cmd := app.handleFilterKey(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 
 	require.NotNil(t, cmd, "ctrl+c must quit from the filter prompt like everywhere else")
 	assert.IsType(t, tea.QuitMsg{}, cmd())
@@ -1092,7 +1121,7 @@ func TestHandleFilterKey_CtrlCQuits(t *testing.T) {
 
 func TestHandleConfirmKey_YConfirmsRestart(t *testing.T) {
 	app := &App{mode: viewConfirmRestart}
-	_, cmd := app.handleConfirmRestartKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'y'}})
+	_, cmd := app.handleConfirmRestartKey(tea.KeyPressMsg{Code: 'y', Text: "y"})
 	assert.Equal(t, viewList, app.mode)
 	assert.Contains(t, app.status, "restarting")
 	assert.NotNil(t, cmd, "y should trigger a restart command")
@@ -1100,7 +1129,7 @@ func TestHandleConfirmKey_YConfirmsRestart(t *testing.T) {
 
 func TestHandleConfirmKey_YUpperConfirmsRestart(t *testing.T) {
 	app := &App{mode: viewConfirmRestart}
-	_, cmd := app.handleConfirmRestartKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'Y'}})
+	_, cmd := app.handleConfirmRestartKey(tea.KeyPressMsg{Code: 'Y', Text: "Y"})
 	assert.Equal(t, viewList, app.mode)
 	assert.Contains(t, app.status, "restarting")
 	assert.NotNil(t, cmd)
@@ -1108,14 +1137,14 @@ func TestHandleConfirmKey_YUpperConfirmsRestart(t *testing.T) {
 
 func TestHandleConfirmKey_AnyOtherKeyCancels(t *testing.T) {
 	app := &App{mode: viewConfirmRestart, status: "old"}
-	app.handleConfirmRestartKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'n'}})
+	app.handleConfirmRestartKey(tea.KeyPressMsg{Code: 'n', Text: "n"})
 	assert.Equal(t, viewList, app.mode)
 	assert.Empty(t, app.status, "canceling should clear status")
 }
 
 func TestHandleConfirmKey_EscCancels(t *testing.T) {
 	app := &App{mode: viewConfirmRestart}
-	app.handleConfirmRestartKey(tea.KeyMsg{Type: tea.KeyEscape})
+	app.handleConfirmRestartKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Equal(t, viewList, app.mode)
 }
 
@@ -1127,7 +1156,7 @@ func TestRenderConfirmOverlay_ContainsPrompt(t *testing.T) {
 
 func TestHandleListKey_SlashEntersFilterMode(t *testing.T) {
 	app := &App{mode: viewList, filter: "old"}
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'/'}})
+	app.handleListKey(tea.KeyPressMsg{Code: '/', Text: "/"})
 	assert.Equal(t, viewFilter, app.mode)
 	assert.Empty(t, app.filter, "/ should reset filter")
 }
@@ -1135,16 +1164,16 @@ func TestHandleListKey_SlashEntersFilterMode(t *testing.T) {
 func TestHandleListKey_PTogglesPause(t *testing.T) {
 	app := &App{mode: viewList}
 	assert.False(t, app.paused)
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	app.handleListKey(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	assert.True(t, app.paused)
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	app.handleListKey(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	assert.False(t, app.paused)
 }
 
 func TestHandleListKey_RTriggersRestartOnFrankenPHP(t *testing.T) {
 	app := newAppWithThreads([]fetcher.ThreadDebugState{{Index: 0}})
 	app.mode = viewList
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+	app.handleListKey(tea.KeyPressMsg{Code: 'r', Text: "r"})
 	assert.Equal(t, viewConfirmRestart, app.mode, "r should trigger confirm restart on FrankenPHP tab")
 }
 
@@ -1155,7 +1184,7 @@ func TestHandleListKey_RNoOpOnCaddyTab(t *testing.T) {
 		tabs:      []tab{tabCaddy},
 		tabStates: map[tab]*tabState{tabCaddy: {}},
 	}
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+	app.handleListKey(tea.KeyPressMsg{Code: 'r', Text: "r"})
 	assert.Equal(t, viewList, app.mode, "r should not trigger restart on Caddy tab")
 }
 
@@ -1163,10 +1192,10 @@ func TestHandleListKey_SortCycling(t *testing.T) {
 	app := newAppWithThreads([]fetcher.ThreadDebugState{{Index: 0}})
 	app.sortBy = model.SortByIndex
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'s'}})
+	app.handleListKey(tea.KeyPressMsg{Code: 's', Text: "s"})
 	assert.Equal(t, model.SortByState, app.sortBy, "s should advance sort field")
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'S'}})
+	app.handleListKey(tea.KeyPressMsg{Code: 'S', Text: "S"})
 	assert.Equal(t, model.SortByIndex, app.sortBy, "S should reverse sort field")
 }
 
@@ -1256,7 +1285,7 @@ func TestConfigTab_SwitchViaTab(t *testing.T) {
 		tabStates: map[tab]*tabState{tabCaddy: {}, tabConfig: {}},
 	}
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyTab})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyTab})
 	assert.Equal(t, tabConfig, app.activeTab, "Tab should switch to config tab")
 }
 
@@ -1267,7 +1296,7 @@ func TestConfigTab_SwitchViaNumber(t *testing.T) {
 		tabStates: map[tab]*tabState{tabCaddy: {}, tabConfig: {}},
 	}
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'2'}})
+	app.handleListKey(tea.KeyPressMsg{Code: '2', Text: "2"})
 	assert.Equal(t, tabConfig, app.activeTab, "2 should switch to config tab")
 }
 
@@ -1278,7 +1307,7 @@ func TestConfigTab_QQuits(t *testing.T) {
 		tabStates: map[tab]*tabState{tabCaddy: {}, tabConfig: {}},
 	}
 
-	_, cmd := app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	_, cmd := app.handleConfigListKey(tea.KeyPressMsg{Code: 'q', Text: "q"})
 	assert.NotNil(t, cmd, "q in config tab should return a quit command")
 }
 
@@ -1289,7 +1318,7 @@ func TestConfigTab_HelpToggle(t *testing.T) {
 		tabStates: map[tab]*tabState{tabCaddy: {}, tabConfig: {}},
 	}
 
-	app.handleConfigListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
+	app.handleConfigListKey(tea.KeyPressMsg{Code: '?', Text: "?"})
 	assert.Equal(t, viewHelp, app.mode, "pressing ? from config tab should switch to help")
 }
 
@@ -1407,7 +1436,7 @@ func TestConfigTab_ThreeKey(t *testing.T) {
 		hasFrankenPHP: true,
 	}
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'3'}})
+	app.handleListKey(tea.KeyPressMsg{Code: '3', Text: "3"})
 	assert.Equal(t, tabFrankenPHP, app.activeTab, "3 should switch to FrankenPHP tab")
 }
 
@@ -1431,7 +1460,7 @@ func TestPluginTab_PgDownForwardedToPlugin(t *testing.T) {
 	app.switchTab(tabPluginBase)
 	app.height = 40
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyPgDown})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyPgDown})
 	assert.Equal(t, "pgdown", p.lastKey, "pgdown should be forwarded to the plugin")
 }
 
@@ -1441,7 +1470,7 @@ func TestPluginTab_SlashForwardedToPlugin(t *testing.T) {
 	app := NewApp(nil, cfg)
 	app.switchTab(tabPluginBase)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'/'}})
+	app.handleListKey(tea.KeyPressMsg{Code: '/', Text: "/"})
 	assert.Equal(t, viewList, app.mode, "filter should not activate on plugin tab")
 	assert.Equal(t, "/", p.lastKey, "/ should be forwarded to the plugin")
 }
@@ -1449,7 +1478,7 @@ func TestPluginTab_SlashForwardedToPlugin(t *testing.T) {
 func TestPluginTab_FilterWorksOnCaddy(t *testing.T) {
 	app := NewApp(nil, Config{})
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'/'}})
+	app.handleListKey(tea.KeyPressMsg{Code: '/', Text: "/"})
 	assert.Equal(t, viewFilter, app.mode, "filter should activate on Caddy tab")
 }
 
@@ -1516,7 +1545,7 @@ type keyTrackingPlugin struct {
 	lastKey string
 }
 
-func (p *keyTrackingPlugin) HandleKey(msg tea.KeyMsg) bool {
+func (p *keyTrackingPlugin) HandleKey(msg tea.KeyPressMsg) bool {
 	p.lastKey = msg.String()
 	return true
 }
@@ -1531,7 +1560,7 @@ func TestPluginTab_EnterForwardedToPlugin(t *testing.T) {
 	app := NewApp(nil, cfg)
 	app.switchTab(tabPluginBase)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyEnter})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.Equal(t, viewList, app.mode, "detail should not activate on plugin tab")
 	assert.Equal(t, "enter", p.lastKey, "enter should be forwarded to the plugin")
 }
@@ -1542,7 +1571,7 @@ func TestPluginTab_SKeyForwardedToPlugin(t *testing.T) {
 	app := NewApp(nil, cfg)
 	app.switchTab(tabPluginBase)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'s'}})
+	app.handleListKey(tea.KeyPressMsg{Code: 's', Text: "s"})
 	assert.Equal(t, "s", p.lastKey, "s should be forwarded to the plugin")
 }
 
@@ -1552,7 +1581,7 @@ func TestPluginTab_ShiftSKeyForwardedToPlugin(t *testing.T) {
 	app := NewApp(nil, cfg)
 	app.switchTab(tabPluginBase)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'S'}})
+	app.handleListKey(tea.KeyPressMsg{Code: 'S', Text: "S"})
 	assert.Equal(t, "S", p.lastKey, "S should be forwarded to the plugin")
 }
 
@@ -1562,7 +1591,7 @@ func TestPluginTab_RKeyForwardedToPlugin(t *testing.T) {
 	app := NewApp(nil, cfg)
 	app.switchTab(tabPluginBase)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+	app.handleListKey(tea.KeyPressMsg{Code: 'r', Text: "r"})
 	assert.Equal(t, "r", p.lastKey, "r should be forwarded to the plugin")
 }
 
@@ -1572,7 +1601,7 @@ func TestPluginTab_EnterStillOpensDetailOnCaddy(t *testing.T) {
 	app := NewApp(nil, cfg)
 	app.state.HostDerived = []model.HostDerived{{Host: "a.com"}}
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyEnter})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.Equal(t, viewDetail, app.mode, "enter should open detail on Caddy tab")
 	assert.Empty(t, p.lastKey, "plugin should not receive enter on Caddy tab")
 }
@@ -1583,7 +1612,7 @@ func TestPluginTab_RStillRestartsOnFrankenPHP(t *testing.T) {
 	app := NewApp(nil, cfg)
 	app.switchTab(tabFrankenPHP)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+	app.handleListKey(tea.KeyPressMsg{Code: 'r', Text: "r"})
 	assert.Equal(t, viewConfirmRestart, app.mode, "r should trigger restart on FrankenPHP tab")
 	assert.Empty(t, p.lastKey, "plugin should not receive r on FrankenPHP tab")
 }
@@ -1656,7 +1685,7 @@ func TestPluginTab_UpKeyForwardedToPlugin(t *testing.T) {
 	app := NewApp(nil, cfg)
 	app.switchTab(tabPluginBase)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyUp})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyUp})
 	assert.Equal(t, "up", p.lastKey, "up should be forwarded to the plugin")
 }
 
@@ -1666,7 +1695,7 @@ func TestPluginTab_DownKeyForwardedToPlugin(t *testing.T) {
 	app := NewApp(nil, cfg)
 	app.switchTab(tabPluginBase)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyDown})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	assert.Equal(t, "down", p.lastKey, "down should be forwarded to the plugin")
 }
 
@@ -1676,7 +1705,7 @@ func TestPluginTab_HomeKeyForwardedToPlugin(t *testing.T) {
 	app := NewApp(nil, cfg)
 	app.switchTab(tabPluginBase)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyHome})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyHome})
 	assert.Equal(t, "home", p.lastKey, "home should be forwarded to the plugin")
 }
 
@@ -1686,7 +1715,7 @@ func TestPluginTab_EndKeyForwardedToPlugin(t *testing.T) {
 	app := NewApp(nil, cfg)
 	app.switchTab(tabPluginBase)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyEnd})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyEnd})
 	assert.Equal(t, "end", p.lastKey, "end should be forwarded to the plugin")
 }
 
@@ -1696,7 +1725,7 @@ func TestPluginTab_PgUpForwardedToPlugin(t *testing.T) {
 	app := NewApp(nil, cfg)
 	app.switchTab(tabPluginBase)
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyPgUp})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyPgUp})
 	assert.Equal(t, "pgup", p.lastKey, "pgup should be forwarded to the plugin")
 }
 
@@ -1706,7 +1735,7 @@ func TestPluginTab_NavKeysStillWorkOnCaddy(t *testing.T) {
 	app := NewApp(nil, cfg)
 	app.cursor = 1
 
-	app.handleListKey(tea.KeyMsg{Type: tea.KeyUp})
+	app.handleListKey(tea.KeyPressMsg{Code: tea.KeyUp})
 	assert.Equal(t, 0, app.cursor, "up should move cursor on Caddy tab")
 	assert.Empty(t, p.lastKey, "plugin should not receive up on Caddy tab")
 }

@@ -7,12 +7,11 @@ import (
 	"strings"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
 	"github.com/alexandre-daubois/ember/internal/model"
 	"github.com/alexandre-daubois/ember/pkg/plugin"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
-	"github.com/muesli/termenv"
 )
 
 type viewMode int
@@ -36,7 +35,6 @@ const (
 type Config struct {
 	Interval         time.Duration
 	SlowThreshold    time.Duration
-	NoColor          bool
 	Version          string
 	HasFrankenPHP    bool
 	Plugins          []plugin.Plugin
@@ -146,10 +144,6 @@ type App struct {
 const tabPluginBase tab = 100
 
 func NewApp(f fetcher.Fetcher, cfg Config) *App {
-	if cfg.NoColor {
-		lipgloss.SetColorProfile(termenv.Ascii)
-	}
-
 	tabs := []tab{tabCaddy}
 	if cfg.HasFrankenPHP {
 		tabs = append(tabs, tabFrankenPHP)
@@ -214,7 +208,7 @@ func (a *App) Init() tea.Cmd {
 	// Without this the first tick starts a second concurrent Fetch, which the
 	// process handle behind it is not safe for.
 	a.fetching = true
-	cmds := []tea.Cmd{a.doFetch(), a.doTick()}
+	cmds := []tea.Cmd{a.doFetch(), a.doTick(), tea.RequestBackgroundColor}
 	cmds = append(cmds, a.doPluginFetches()...)
 	if a.config.MetricsServerErr != nil {
 		ch := a.config.MetricsServerErr
@@ -232,7 +226,13 @@ func (a *App) Init() tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
-func (a *App) View() string {
+func (a *App) View() tea.View {
+	v := tea.NewView(a.viewContent())
+	v.AltScreen = true
+	return v
+}
+
+func (a *App) viewContent() string {
 	if a.width == 0 {
 		return "Loading..."
 	}
