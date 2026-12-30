@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
 	"github.com/alexandre-daubois/ember/internal/model"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -268,10 +268,10 @@ func TestHandleCertListKey_Sort(t *testing.T) {
 	app := newCertApp()
 	assert.Equal(t, model.SortByCertDomain, app.certSortBy)
 
-	app.handleCertListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'s'}})
+	app.handleCertListKey(tea.KeyPressMsg{Code: 's', Text: "s"})
 	assert.Equal(t, model.SortByCertExpiry, app.certSortBy)
 
-	app.handleCertListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'S'}})
+	app.handleCertListKey(tea.KeyPressMsg{Code: 'S', Text: "S"})
 	assert.Equal(t, model.SortByCertDomain, app.certSortBy)
 }
 
@@ -279,16 +279,16 @@ func TestHandleCertListKey_Navigate(t *testing.T) {
 	app := newCertApp()
 	assert.Equal(t, 0, app.cursor)
 
-	app.handleCertListKey(tea.KeyMsg{Type: tea.KeyDown})
+	app.handleCertListKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	assert.Equal(t, 1, app.cursor)
 
-	app.handleCertListKey(tea.KeyMsg{Type: tea.KeyUp})
+	app.handleCertListKey(tea.KeyPressMsg{Code: tea.KeyUp})
 	assert.Equal(t, 0, app.cursor)
 
-	app.handleCertListKey(tea.KeyMsg{Type: tea.KeyEnd})
+	app.handleCertListKey(tea.KeyPressMsg{Code: tea.KeyEnd})
 	assert.Equal(t, len(app.filteredCerts())-1, app.cursor)
 
-	app.handleCertListKey(tea.KeyMsg{Type: tea.KeyHome})
+	app.handleCertListKey(tea.KeyPressMsg{Code: tea.KeyHome})
 	assert.Equal(t, 0, app.cursor)
 }
 
@@ -296,14 +296,14 @@ func TestHandleCertListKey_Pause(t *testing.T) {
 	app := newCertApp()
 	assert.False(t, app.paused)
 
-	app.handleCertListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	app.handleCertListKey(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	assert.True(t, app.paused)
 }
 
 func TestHandleCertListKey_Filter(t *testing.T) {
 	app := newCertApp()
 
-	app.handleCertListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'/'}})
+	app.handleCertListKey(tea.KeyPressMsg{Code: '/', Text: "/"})
 	assert.Equal(t, viewFilter, app.mode)
 }
 
@@ -311,7 +311,7 @@ func TestHandleCertListKey_Refresh(t *testing.T) {
 	app := newCertApp()
 	app.certificates = sampleCerts()
 
-	_, cmd := app.handleCertListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+	_, cmd := app.handleCertListKey(tea.KeyPressMsg{Code: 'r', Text: "r"})
 	assert.Nil(t, app.certificates)
 	assert.NotNil(t, cmd)
 }
@@ -319,21 +319,21 @@ func TestHandleCertListKey_Refresh(t *testing.T) {
 func TestHandleCertListKey_TabSwitch(t *testing.T) {
 	app := newCertApp()
 
-	app.handleCertListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'1'}})
+	app.handleCertListKey(tea.KeyPressMsg{Code: '1', Text: "1"})
 	assert.Equal(t, tabCaddy, app.activeTab)
 }
 
 func TestHandleCertListKey_Help(t *testing.T) {
 	app := newCertApp()
 
-	app.handleCertListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
+	app.handleCertListKey(tea.KeyPressMsg{Code: '?', Text: "?"})
 	assert.Equal(t, viewHelp, app.mode)
 }
 
 func TestHandleCertListKey_Graph(t *testing.T) {
 	app := newCertApp()
 
-	app.handleCertListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'g'}})
+	app.handleCertListKey(tea.KeyPressMsg{Code: 'g', Text: "g"})
 	assert.Equal(t, viewGraph, app.mode)
 }
 
@@ -348,13 +348,13 @@ func TestHandleCertListKey_EmptyList(t *testing.T) {
 		height:       40,
 	}
 
-	app.handleCertListKey(tea.KeyMsg{Type: tea.KeyDown})
+	app.handleCertListKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	assert.Equal(t, 0, app.cursor)
 
-	app.handleCertListKey(tea.KeyMsg{Type: tea.KeyEnd})
+	app.handleCertListKey(tea.KeyPressMsg{Code: tea.KeyEnd})
 	assert.Equal(t, 0, app.cursor)
 
-	app.handleCertListKey(tea.KeyMsg{Type: tea.KeyPgDown})
+	app.handleCertListKey(tea.KeyPressMsg{Code: tea.KeyPgDown})
 	assert.Equal(t, 0, app.cursor)
 }
 

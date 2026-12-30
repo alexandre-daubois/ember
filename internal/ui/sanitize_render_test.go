@@ -169,11 +169,11 @@ func TestViewStatusLineNeutralizes(t *testing.T) {
 	app := newLogsApp(model.NewLogBuffer(8))
 
 	app.status = "metrics parse failed: " + evil
-	assertNoEscapeInjection(t, "View status", app.View())
+	assertNoEscapeInjection(t, "View status", app.View().Content)
 
 	app.status = ""
 	app.err = errors.New(evil)
-	assertNoEscapeInjection(t, "View err", app.View())
+	assertNoEscapeInjection(t, "View err", app.View().Content)
 }
 
 // TestLogsEmptyHintNeutralizesHost covers the per-host empty hint, which echoes

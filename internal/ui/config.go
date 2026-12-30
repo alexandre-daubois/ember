@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 type jsonNodeKind int
@@ -185,7 +185,7 @@ func renderConfigTree(root *jsonNode, cursor, width, height int, filter string, 
 			line = selectedRowStyle.Width(width).Render(line)
 		} else if matched {
 			line = lipgloss.NewStyle().
-				Background(lipgloss.AdaptiveColor{Light: "#FFE0B2", Dark: "#3D2800"}).
+				Background(adaptiveColor{light: lipgloss.Color("#FFE0B2"), dark: lipgloss.Color("#3D2800")}).
 				Width(width).
 				Render(line)
 		}
@@ -205,7 +205,7 @@ func renderConfigTree(root *jsonNode, cursor, width, height int, filter string, 
 	return content
 }
 
-func (a *App) handleConfigListKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (a *App) handleConfigListKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	if a.configFilterMode {
 		return a.handleConfigFilterKey(msg)
 	}
@@ -278,7 +278,7 @@ func (a *App) handleConfigListKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return a, nil
 }
 
-func (a *App) handleConfigFilterKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (a *App) handleConfigFilterKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "esc":
 		a.configFilterMode = false
@@ -292,8 +292,8 @@ func (a *App) handleConfigFilterKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			a.configFilter = a.configFilter[:len(a.configFilter)-size]
 		}
 	default:
-		if utf8.RuneCountInString(msg.String()) == 1 {
-			a.configFilter += msg.String()
+		if utf8.RuneCountInString(msg.Text) == 1 {
+			a.configFilter += msg.Text
 		}
 	}
 	return a, nil

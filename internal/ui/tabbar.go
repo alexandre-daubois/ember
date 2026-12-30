@@ -3,13 +3,13 @@ package ui
 import (
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 )
 
 var (
 	activeTabStyle = lipgloss.NewStyle().
 			Bold(true).
-			Foreground(lipgloss.AdaptiveColor{Light: "#FFF8F0", Dark: "#1A1410"}).
+			Foreground(adaptiveColor{light: lipgloss.Color("#FFF8F0"), dark: lipgloss.Color("#1A1410")}).
 			Background(ember).
 			Padding(0, 1)
 	inactiveTabStyle = lipgloss.NewStyle().

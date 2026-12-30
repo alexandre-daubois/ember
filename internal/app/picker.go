@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 var errPickerAborted = errors.New("endpoint selection aborted")
@@ -35,7 +35,7 @@ func specNames(specs []addrSpec) string {
 }
 
 func runEndpointPicker(specs []addrSpec, noColor bool) (addrSpec, error) {
-	res, err := tea.NewProgram(pickerModel{specs: specs, noColor: noColor, chosen: -1}, tea.WithAltScreen()).Run()
+	res, err := tea.NewProgram(pickerModel{specs: specs, noColor: noColor, chosen: -1}).Run()
 	if err != nil {
 		return addrSpec{}, err
 	}
@@ -58,7 +58,7 @@ type pickerModel struct {
 func (m pickerModel) Init() tea.Cmd { return nil }
 
 func (m pickerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	key, ok := msg.(tea.KeyMsg)
+	key, ok := msg.(tea.KeyPressMsg)
 	if !ok {
 		return m, nil
 	}
@@ -83,7 +83,13 @@ func (m pickerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 var pickerSelectedStyle = lipgloss.NewStyle().Reverse(true)
 
-func (m pickerModel) View() string {
+func (m pickerModel) View() tea.View {
+	v := tea.NewView(m.viewContent())
+	v.AltScreen = true
+	return v
+}
+
+func (m pickerModel) viewContent() string {
 	var b strings.Builder
 	b.WriteString("Select a Caddy instance:\n\n")
 	for i, s := range m.specs {

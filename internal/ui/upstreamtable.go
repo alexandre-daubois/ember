@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
 	"github.com/alexandre-daubois/ember/internal/model"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 )
 
 const (
@@ -232,7 +232,7 @@ func sortUpstreams(upstreams []model.UpstreamDerived, by model.UpstreamSortField
 	return sorted
 }
 
-func (a *App) handleUpstreamListKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (a *App) handleUpstreamListKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	upstreams := a.filteredUpstreams()
 	maxIdx := len(upstreams) - 1
 	if maxIdx < 0 {

@@ -1,24 +1,44 @@
 package ui
 
 import (
+	"bytes"
+	"regexp"
 	"strings"
 	"testing"
 
-	"github.com/charmbracelet/lipgloss"
-	"github.com/muesli/termenv"
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-func TestRenderGraphPanels_NoColorEmitsNoANSI(t *testing.T) {
-	prev := lipgloss.ColorProfile()
-	defer lipgloss.SetColorProfile(prev)
-	lipgloss.SetColorProfile(termenv.Ascii)
+var colourSGR = regexp.MustCompile(`\x1b\[(?:[0-9:]*;)*(?:3[0-8]|4[0-8]|9[0-7]|10[0-7])(?:[;:][0-9:;]*)?m`)
 
+type staticView string
+
+func (s staticView) Init() tea.Cmd                       { return tea.Quit }
+func (s staticView) Update(tea.Msg) (tea.Model, tea.Cmd) { return s, nil }
+func (s staticView) View() tea.View                      { return tea.NewView(string(s)) }
+
+func runGraphProgram(t *testing.T, profile colorprofile.Profile) string {
+	t.Helper()
 	data := []float64{1, 5, 3, 8, 2, 6, 4}
-	out := renderGraphPanels(120, 50, data, data, data, data, data, true)
+	var out bytes.Buffer
+	p := tea.NewProgram(staticView(renderGraphPanels(120, 50, data, data, data, data, data, true)),
+		tea.WithInput(nil), tea.WithOutput(&out), tea.WithColorProfile(profile), tea.WithWindowSize(120, 50))
+	_, err := p.Run()
+	require.NoError(t, err)
+	return out.String()
+}
 
-	assert.NotContains(t, out, "\x1b[",
-		"NO_COLOR must emit no ANSI escapes, including asciigraph's own series colours")
+func TestRenderGraphPanels_ASCIIProfileEmitsNoColour(t *testing.T) {
+	out := runGraphProgram(t, colorprofile.ASCII)
+	assert.Contains(t, out, "CPU")
+	assert.NotRegexp(t, colourSGR, out, "NO_COLOR must emit no colour, including asciigraph's own series colours")
+}
+
+func TestRenderGraphPanels_TrueColorProfileEmitsColour(t *testing.T) {
+	assert.Regexp(t, colourSGR, runGraphProgram(t, colorprofile.TrueColor))
 }
 
 func TestRenderGraphPanels_FitsWithinHeight(t *testing.T) {

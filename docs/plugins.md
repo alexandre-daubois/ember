@@ -24,7 +24,7 @@ import (
 	"fmt"
 	"sync/atomic"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/alexandre-daubois/ember/pkg/plugin"
 )
@@ -62,7 +62,7 @@ func (p *statsPlugin) View(_, _ int) string {
 	return fmt.Sprintf("\n  Tick counter: %d\n", p.count)
 }
 
-func (p *statsPlugin) HandleKey(_ tea.KeyMsg) bool    { return false }
+func (p *statsPlugin) HandleKey(_ tea.KeyPressMsg) bool { return false }
 func (p *statsPlugin) StatusCount() string             { return fmt.Sprintf("%d", p.count) }
 func (p *statsPlugin) HelpBindings() []plugin.HelpBinding { return nil }
 ```
@@ -265,7 +265,7 @@ func (r *statsRenderer) View(_, _ int) string {
 		r.count, r.ts.Format("15:04:05"))
 }
 
-func (r *statsRenderer) HandleKey(msg tea.KeyMsg) bool { return msg.String() == "x" }
+func (r *statsRenderer) HandleKey(msg tea.KeyPressMsg) bool { return msg.String() == "x" }
 
 func (r *statsRenderer) StatusCount() string {
 	return fmt.Sprintf("%d ticks", r.count)
@@ -336,7 +336,7 @@ Called on every poll interval. The returned data is opaque to Ember core: only y
 type Renderer interface {
     Update(data any, width, height int) Renderer
     View(width, height int) string
-    HandleKey(msg tea.KeyMsg) bool
+    HandleKey(msg tea.KeyPressMsg) bool
     StatusCount() string
     HelpBindings() []HelpBinding
 }

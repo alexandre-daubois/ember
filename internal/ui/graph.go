@@ -4,9 +4,8 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 	"github.com/guptarohit/asciigraph"
-	"github.com/muesli/termenv"
 )
 
 type graphPanel struct {
@@ -123,11 +122,7 @@ func renderSingleGraph(p graphPanel, width, height int) string {
 		asciigraph.YAxisValueFormatter(func(v float64) string {
 			return fmt.Sprintf("%.0f", v)
 		}),
-	}
-	// asciigraph writes raw ANSI colour codes that bypass lipgloss, so honour
-	// NO_COLOR (Ascii profile) by dropping series colours entirely.
-	if lipgloss.ColorProfile() != termenv.Ascii {
-		opts = append(opts, asciigraph.SeriesColors(p.color))
+		asciigraph.SeriesColors(p.color),
 	}
 	chart := asciigraph.Plot(plotData, opts...)
 

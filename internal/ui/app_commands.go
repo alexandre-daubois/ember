@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
 	"github.com/alexandre-daubois/ember/pkg/plugin"
-	tea "github.com/charmbracelet/bubbletea"
 )
 
 func (a *App) doFetch() tea.Cmd {

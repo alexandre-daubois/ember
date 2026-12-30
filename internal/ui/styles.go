@@ -1,13 +1,32 @@
 package ui
 
-import "github.com/charmbracelet/lipgloss"
+import (
+	"image/color"
+
+	"charm.land/lipgloss/v2"
+)
+
+// hasDarkBackground stays true until the terminal answers the background
+// colour query that Init sends.
+var hasDarkBackground = true
+
+// adaptiveColor resolves on every render, so the styles below follow
+// hasDarkBackground once the terminal has answered.
+type adaptiveColor struct{ light, dark color.Color }
+
+func (c adaptiveColor) RGBA() (r, g, b, a uint32) {
+	if hasDarkBackground {
+		return c.dark.RGBA()
+	}
+	return c.light.RGBA()
+}
 
 var (
-	subtle     = lipgloss.AdaptiveColor{Light: "#7A6652", Dark: "#A0896E"}
-	amber      = lipgloss.AdaptiveColor{Light: "#CC8800", Dark: "#FFAA00"}
-	ember      = lipgloss.AdaptiveColor{Light: "#CC4400", Dark: "#FF6B35"}
-	red        = lipgloss.AdaptiveColor{Light: "#CC0000", Dark: "#FF4444"}
-	warn       = lipgloss.AdaptiveColor{Light: "#CC6600", Dark: "#FF8C00"}
+	subtle     = adaptiveColor{light: lipgloss.Color("#7A6652"), dark: lipgloss.Color("#A0896E")}
+	amber      = adaptiveColor{light: lipgloss.Color("#CC8800"), dark: lipgloss.Color("#FFAA00")}
+	ember      = adaptiveColor{light: lipgloss.Color("#CC4400"), dark: lipgloss.Color("#FF6B35")}
+	red        = adaptiveColor{light: lipgloss.Color("#CC0000"), dark: lipgloss.Color("#FF4444")}
+	warn       = adaptiveColor{light: lipgloss.Color("#CC6600"), dark: lipgloss.Color("#FF8C00")}
 	titleStyle = lipgloss.NewStyle().
 			Bold(true).
 			Foreground(ember)
@@ -37,6 +56,6 @@ var (
 
 	separatorStyle = lipgloss.NewStyle().Foreground(subtle)
 
-	green   = lipgloss.AdaptiveColor{Light: "#228B22", Dark: "#44CC44"}
+	green   = adaptiveColor{light: lipgloss.Color("#228B22"), dark: lipgloss.Color("#44CC44")}
 	okStyle = lipgloss.NewStyle().Foreground(green)
 )

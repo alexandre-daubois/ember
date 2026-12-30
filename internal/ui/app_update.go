@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
-	tea "github.com/charmbracelet/bubbletea"
 )
 
 type tickMsg struct{}
@@ -44,8 +44,11 @@ func (a *App) scheduleLogRefresh() tea.Cmd {
 
 func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		return a.handleKey(msg)
+	case tea.BackgroundColorMsg:
+		hasDarkBackground = msg.IsDark()
+		return a, nil
 	case tea.WindowSizeMsg:
 		a.width = msg.Width
 		a.height = msg.Height

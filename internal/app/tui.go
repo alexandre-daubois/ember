@@ -18,19 +18,19 @@ import (
 	"syscall"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/alexandre-daubois/ember/internal/exporter"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
 	"github.com/alexandre-daubois/ember/internal/model"
 	"github.com/alexandre-daubois/ember/internal/ui"
 	"github.com/alexandre-daubois/ember/pkg/plugin"
-	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/colorprofile"
 )
 
 func runTUI(f fetcher.Fetcher, cfg *config, interval time.Duration, hasFrankenPHP bool, version string, plugins []plugin.Plugin, logSetup func(*ui.Config) func()) error {
 	uiCfg := ui.Config{
 		Interval:      interval,
 		SlowThreshold: time.Duration(cfg.slowThreshold) * time.Millisecond,
-		NoColor:       cfg.noColor,
 		Version:       version,
 		HasFrankenPHP: hasFrankenPHP,
 		Plugins:       plugins,
@@ -78,7 +78,12 @@ func runTUI(f fetcher.Fetcher, cfg *config, interval time.Duration, hasFrankenPH
 
 	app := ui.NewApp(f, uiCfg)
 	defer app.Close()
-	p := tea.NewProgram(app, tea.WithAltScreen())
+	var opts []tea.ProgramOption
+	if cfg.noColor {
+		// colorprofile ignores --no-color, and NO_COLOR values that do not parse as a true bool.
+		opts = append(opts, tea.WithColorProfile(colorprofile.ASCII))
+	}
+	p := tea.NewProgram(app, opts...)
 
 	// Goroutine started after p is initialized. A SIGTERM received during
 	// setup is buffered in sigCh (capacity 1) and picked up here.

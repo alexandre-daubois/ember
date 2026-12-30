@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
 	"github.com/alexandre-daubois/ember/internal/model"
-	"github.com/charmbracelet/lipgloss"
 )
 
 func renderDashboard(s *model.State, width int, version string, rpsHistory, cpuHistory []float64, stale bool, paused bool, hasFrankenPHP bool) string {
@@ -302,6 +302,6 @@ func renderConnectionError(err string, width, height int) string {
 	lines = append(lines, "", hint1, hint2, "", hint3, hint4, "", retry, "")
 	content := lipgloss.JoinVertical(lipgloss.Left, lines...)
 
-	popup := boxStyle.Width(52).Render(content)
+	popup := boxStyle.Width(54).Render(content)
 	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, popup)
 }

@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
 	"github.com/alexandre-daubois/ember/internal/model"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -160,7 +160,7 @@ func TestHandleLogsListKey_ClearRoutes_ResetsCursorAndOffset(t *testing.T) {
 	app.cursor = 30
 	app.logScrollOffset = 25
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'c'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 'c', Text: "c"})
 
 	assert.Equal(t, 0, app.cursor, "cursor must reset")
 	assert.Equal(t, 0, app.logScrollOffset, "scroll offset must reset")
@@ -175,7 +175,7 @@ func TestHandleLogsListKey_PauseIsNoOpInRoutesView(t *testing.T) {
 	app := newRoutesApp(agg)
 	require.False(t, app.logFrozen)
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	assert.False(t, app.logFrozen, "pause must remain a no-op on the routes view")
 }
 
@@ -183,10 +183,10 @@ func TestHandleLogsListKey_SortCyclesInRoutesView(t *testing.T) {
 	app := newRoutesApp(model.NewRouteAggregator())
 	require.Equal(t, model.SortByRouteCount, app.routeSortBy)
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'s'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 's', Text: "s"})
 	assert.Equal(t, model.SortByRoutePattern, app.routeSortBy)
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'S'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 'S', Text: "S"})
 	assert.Equal(t, model.SortByRouteCount, app.routeSortBy, "S walks back to Count")
 }
 
@@ -276,7 +276,7 @@ func TestHandleLogsListKey_ClearLeavesMemSortInert(t *testing.T) {
 	app.renderRoutesView(200, 8, "")
 	app.routeSortBy = model.SortByRouteMaxMem
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'c'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 'c', Text: "c"})
 	trackAccess(agg, "api.localhost", "GET", "/x", 200)
 	out := stripANSI(app.renderRoutesView(200, 8, ""))
 	assert.NotContains(t, out, "Max Mem")

@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
 	"github.com/alexandre-daubois/ember/internal/model"
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -137,7 +137,7 @@ func TestHandleLogsListKey_LeftResumesLiveFollow(t *testing.T) {
 	app.freezeLogs()
 	require.True(t, app.logFrozen)
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyLeft})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: tea.KeyLeft})
 	assert.True(t, app.logSidepanelFocused)
 	assert.False(t, app.logFrozen, "left must resume live follow")
 	assert.Nil(t, app.logSnapshot, "snapshot must be cleared")
@@ -236,10 +236,10 @@ func TestHandleLogsListKey_FocusTogglesViaArrowKeys(t *testing.T) {
 	app := newLogsApp(buf)
 	require.False(t, app.logSidepanelFocused)
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyLeft})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: tea.KeyLeft})
 	assert.True(t, app.logSidepanelFocused, "left must focus the sidepanel")
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRight})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: tea.KeyRight})
 	assert.False(t, app.logSidepanelFocused, "right must return focus to the table")
 }
 
@@ -251,7 +251,7 @@ func TestHandleLogsListKey_SidepanelUpMovesSelection(t *testing.T) {
 	// Starting at Access (index 1 in [Runtime, Access]), going up lands on
 	// Runtime. Going down would not demonstrate anything here since there
 	// are no host children to move onto.
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyUp})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: tea.KeyUp})
 	assert.Equal(t, logSelRuntime, app.logSel.kind)
 }
 
@@ -261,7 +261,7 @@ func TestHandleLogsListKey_SidepanelEnterReturnsFocus(t *testing.T) {
 	app := newLogsApp(buf)
 	app.logSidepanelFocused = true
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyEnter})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.False(t, app.logSidepanelFocused, "non-empty view hands focus to the table")
 }
 
@@ -273,10 +273,10 @@ func TestHandleLogsListKey_SidepanelEnterOnEmptyKeepsFocus(t *testing.T) {
 	app.logSel = logSel{kind: logSelRuntime}  // and no runtime buffer either
 	app.logSidepanelFocused = true
 
-	for _, key := range []tea.KeyMsg{
-		{Type: tea.KeyEnter},
-		{Type: tea.KeyRight},
-		{Type: tea.KeyRunes, Runes: []rune{'l'}},
+	for _, key := range []tea.KeyPressMsg{
+		{Code: tea.KeyEnter},
+		{Code: tea.KeyRight},
+		{Code: 'l', Text: "l"},
 	} {
 		_, _ = app.handleLogsListKey(key)
 		assert.True(t, app.logSidepanelFocused,
@@ -359,7 +359,7 @@ func TestHandleLogsListKey_ClearTargetsCurrentBuffer(t *testing.T) {
 	app.runtimeLogBuffer = runtime
 	app.logSel = logSel{kind: logSelRuntime}
 
-	_, _ = app.handleLogsListKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'c'}})
+	_, _ = app.handleLogsListKey(tea.KeyPressMsg{Code: 'c', Text: "c"})
 	assert.Equal(t, 0, runtime.Len(), "clearing on runtime view must clear the runtime buffer")
 	assert.Equal(t, 1, access.Len(), "access buffer must be untouched")
 }

@@ -6,8 +6,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/fetcher"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/mattn/go-runewidth"
 )
 
@@ -99,7 +99,7 @@ func renderDetailPanel(t fetcher.ThreadDebugState, width, height int, memSamples
 
 	content := fitPanelContent(strings.Join(lines, "\n"), height)
 
-	return boxStyle.Width(width - 2).Render(content)
+	return boxStyle.Width(width).Render(content)
 }
 
 // fitPanelContent pads or truncates content so the bordered detail panel is

@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/model"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -288,7 +288,7 @@ func TestRenderRoutesTable_PatternTruncation(t *testing.T) {
 
 func TestHighlightPattern_StylesPlaceholders(t *testing.T) {
 	out := highlightPattern("/users/:uuid/orders/:id", false)
-	// In a real terminal lipgloss may strip styling under termenv.Ascii;
+	// In a real terminal the NO_COLOR colour profile may strip styling;
 	// the test just checks the placeholder text survives intact.
 	assert.Contains(t, stripANSI(out), ":uuid")
 	assert.Contains(t, stripANSI(out), ":id")

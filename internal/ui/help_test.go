@@ -3,10 +3,10 @@ package ui
 import (
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/alexandre-daubois/ember/internal/model"
 	"github.com/alexandre-daubois/ember/pkg/plugin"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -19,7 +19,7 @@ type footerRendererStub struct {
 
 func (s *footerRendererStub) Update(_ any, _, _ int) plugin.Renderer { return s }
 func (s *footerRendererStub) View(_, _ int) string                   { return "" }
-func (s *footerRendererStub) HandleKey(_ tea.KeyMsg) bool            { return false }
+func (s *footerRendererStub) HandleKey(_ tea.KeyPressMsg) bool       { return false }
 func (s *footerRendererStub) StatusCount() string                    { return "" }
 func (s *footerRendererStub) HelpBindings() []plugin.HelpBinding     { return nil }
 func (s *footerRendererStub) FooterText(_ int) string                { return s.footer }

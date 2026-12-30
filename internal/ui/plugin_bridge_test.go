@@ -5,8 +5,8 @@ import (
 	"io"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/alexandre-daubois/ember/pkg/plugin"
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -20,7 +20,7 @@ func (p *stubPlugin) Provision(_ context.Context, _ plugin.PluginConfig) error {
 func (p *stubPlugin) Fetch(_ context.Context) (any, error)                     { return "data", nil }
 func (p *stubPlugin) Update(data any, _, _ int) plugin.Renderer                { return p }
 func (p *stubPlugin) View(w, _ int) string                                     { return "rendered" }
-func (p *stubPlugin) HandleKey(_ tea.KeyMsg) bool                              { return false }
+func (p *stubPlugin) HandleKey(_ tea.KeyPressMsg) bool                         { return false }
 func (p *stubPlugin) StatusCount() string                                      { return "5 items" }
 func (p *stubPlugin) HelpBindings() []plugin.HelpBinding                       { return nil }
 func (p *stubPlugin) WriteMetrics(_ io.Writer, _ any, _ string)                {}
@@ -33,9 +33,9 @@ func (p *panicPlugin) Fetch(_ context.Context) (any, error) { panic("fetch boom"
 func (p *panicPlugin) Update(_ any, _, _ int) plugin.Renderer {
 	panic("update boom")
 }
-func (p *panicPlugin) View(_, _ int) string        { panic("view boom") }
-func (p *panicPlugin) HandleKey(_ tea.KeyMsg) bool { panic("key boom") }
-func (p *panicPlugin) StatusCount() string         { panic("count boom") }
+func (p *panicPlugin) View(_, _ int) string             { panic("view boom") }
+func (p *panicPlugin) HandleKey(_ tea.KeyPressMsg) bool { panic("key boom") }
+func (p *panicPlugin) StatusCount() string              { panic("count boom") }
 func (p *panicPlugin) HelpBindings() []plugin.HelpBinding {
 	panic("help boom")
 }
@@ -110,14 +110,14 @@ func TestSafePluginViewPanic(t *testing.T) {
 
 func TestSafePluginHandleKey(t *testing.T) {
 	p := &stubPlugin{name: "ok"}
-	consumed, err := safePluginHandleKey(p, tea.KeyMsg{})
+	consumed, err := safePluginHandleKey(p, tea.KeyPressMsg{})
 	require.NoError(t, err)
 	assert.False(t, consumed)
 }
 
 func TestSafePluginHandleKeyPanic(t *testing.T) {
 	p := &panicPlugin{stubPlugin: stubPlugin{name: "panic"}}
-	_, err := safePluginHandleKey(p, tea.KeyMsg{})
+	_, err := safePluginHandleKey(p, tea.KeyPressMsg{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "plugin panic during HandleKey")
 }
